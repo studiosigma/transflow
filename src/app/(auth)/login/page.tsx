@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { LoginForm } from "@/components/modules/auth/login-form";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -54,14 +53,11 @@ export default async function LoginPage({
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
             <ShieldCheck className="h-5 w-5" />
           </div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-              Transflow
-            </h1>
-            <Badge variant="info">Enterprise</Badge>
-          </div>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+            Transflow
+          </h1>
           <p className="text-xs text-slate-500">
-            Integrated Sales &amp; Transaction Management System
+            Sign in to your company workspace
           </p>
         </div>
 
