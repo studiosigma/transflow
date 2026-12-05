@@ -8,6 +8,7 @@ import { requirePageSession } from "@/lib/auth/session";
 import {
   amountToIndonesianWords,
   formatCurrency,
+  toDecimal,
 } from "@/lib/decimal/money";
 import { NotFoundError } from "@/lib/errors/domain-errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -57,6 +58,8 @@ export default async function InvoicePrintPage({
     invoice.currency === "IDR"
       ? amountToIndonesianWords(invoice.netInvoiceTotal)
       : null;
+  const requiresMeterai =
+    invoice.currency === "IDR" && toDecimal(invoice.netInvoiceTotal).gt(5_000_000);
 
   return (
     <div className="space-y-4">
@@ -274,12 +277,31 @@ export default async function InvoicePrintPage({
           </div>
         </section>
 
-        <footer className="mt-10 flex justify-end text-center text-xs text-slate-600">
-          <div className="w-56">
+        <footer className="mt-10 flex items-end justify-between gap-6 text-xs text-slate-600">
+          <div>
+            {requiresMeterai ? (
+              <p className="text-[11px] text-slate-500">
+                * Dikenakan Bea Meterai Rp 10.000 sesuai UU No. 10 Tahun 2020
+                (nominal &gt; Rp 5.000.000).
+              </p>
+            ) : null}
+          </div>
+          <div className="w-56 text-center">
             <p className="font-medium text-slate-800">Authorized Finance</p>
-            <div className="mt-16 border-t border-slate-300 pt-1">
-              {company.legalName ?? company.name}
-            </div>
+            {requiresMeterai ? (
+              <>
+                <div className="mx-auto mt-3 mb-2 flex h-12 w-24 items-center justify-center border border-dashed border-slate-400 text-[10px] font-medium text-slate-500">
+                  Meterai Rp 10.000
+                </div>
+                <div className="border-t border-slate-300 pt-1">
+                  {company.legalName ?? company.name}
+                </div>
+              </>
+            ) : (
+              <div className="mt-16 border-t border-slate-300 pt-1">
+                {company.legalName ?? company.name}
+              </div>
+            )}
           </div>
         </footer>
       </article>
