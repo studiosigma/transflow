@@ -54,6 +54,16 @@ describe("Configurable Document Numbering Engine", () => {
     const sampleDate = new Date("2026-11-29T00:00:00Z");
     expect(
       formatDocumentNumber({
+        formatTemplate: "{SEQ:5}/{PREFIX}/TF/{ROMAN_MM}/{YYYY}",
+        prefix: "PO",
+        sequenceValue: 1,
+        paddingLength: 5,
+        date: new Date("2026-12-05T00:00:00Z"),
+      }),
+    ).toBe("00001/PO/TF/XII/2026");
+
+    expect(
+      formatDocumentNumber({
         formatTemplate: "{PREFIX}-{YYYY}-{SEQ:5}",
         prefix: "PO",
         sequenceValue: 125,

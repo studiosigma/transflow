@@ -662,8 +662,8 @@ export function SettingsTabs({
             <CardDescription>
               Tokens supported: <code>{"{PREFIX}"}</code>, <code>{"{YYYY}"}</code>,{" "}
               <code>{"{YY}"}</code>, <code>{"{MM}"}</code>,{" "}
-              <code>{"{SEQ:5}"}</code>. Counters increment atomically in
-              PostgreSQL and never decrease.
+              <code>{"{ROMAN_MM}"}</code>, <code>{"{SEQ:5}"}</code>. Counters
+              increment atomically in PostgreSQL and never decrease.
             </CardDescription>
           </CardHeader>
           <CardContent>

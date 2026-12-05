@@ -39,9 +39,24 @@ export interface FormatDocumentNumberInput {
   date?: Date;
 }
 
+const ROMAN_MONTHS = [
+  "I",
+  "II",
+  "III",
+  "IV",
+  "V",
+  "VI",
+  "VII",
+  "VIII",
+  "IX",
+  "X",
+  "XI",
+  "XII",
+] as const;
+
 /**
  * Formats a document number using the exact placeholder rules implemented in PostgreSQL
- * `generate_document_number` ({PREFIX}, {YYYY}, {YY}, {MM}, {SEQ}, {SEQ:N}).
+ * `generate_document_number` ({PREFIX}, {YYYY}, {YY}, {MM}, {ROMAN_MM}, {SEQ}, {SEQ:N}).
  */
 export function formatDocumentNumber(input: FormatDocumentNumberInput): string {
   if (!/\{SEQ(?::\d+)?\}/.test(input.formatTemplate)) {
@@ -63,7 +78,9 @@ export function formatDocumentNumber(input: FormatDocumentNumberInput): string {
   const date = input.date ?? new Date();
   const year = String(date.getUTCFullYear()).padStart(4, "0");
   const shortYear = year.slice(-2);
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const monthIdx = date.getUTCMonth();
+  const month = String(monthIdx + 1).padStart(2, "0");
+  const romanMonth = ROMAN_MONTHS[monthIdx] ?? "I";
   const seqPadded = String(input.sequenceValue).padStart(
     input.paddingLength,
     "0",
@@ -73,6 +90,7 @@ export function formatDocumentNumber(input: FormatDocumentNumberInput): string {
     .replaceAll("{PREFIX}", input.prefix.trim())
     .replaceAll("{YYYY}", year)
     .replaceAll("{YY}", shortYear)
+    .replaceAll("{ROMAN_MM}", romanMonth)
     .replaceAll("{MM}", month)
     .replace(/\{SEQ(?::\d+)?\}/g, seqPadded);
 }

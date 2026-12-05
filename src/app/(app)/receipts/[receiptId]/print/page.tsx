@@ -5,7 +5,7 @@ import { PrintButton } from "@/components/shared/print-button";
 import { Alert } from "@/components/ui/alert";
 import { canViewPricing } from "@/lib/auth/permissions";
 import { requirePageSession } from "@/lib/auth/session";
-import { formatCurrency } from "@/lib/decimal/money";
+import { formatCurrency, toDecimal } from "@/lib/decimal/money";
 import { NotFoundError } from "@/lib/errors/domain-errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getReceiptDetail } from "@/services/receipt.service";
@@ -125,22 +125,37 @@ export default async function ReceiptPrintPage({
         </section>
 
         <footer className="mt-8 flex items-end justify-between gap-6">
-          <div className="rounded-md border-2 border-slate-800 px-5 py-2">
-            <p className="text-[11px] uppercase tracking-wider text-slate-500">
-              Jumlah
-            </p>
-            <p className="font-mono text-xl font-extrabold">
-              {formatCurrency(receipt.amount, receipt.currency, {
-                showZeroDecimals: true,
-              })}
-            </p>
+          <div className="space-y-2">
+            <div className="rounded-md border-2 border-slate-800 px-5 py-2">
+              <p className="text-[11px] uppercase tracking-wider text-slate-500">
+                Jumlah
+              </p>
+              <p className="font-mono text-xl font-extrabold">
+                {formatCurrency(receipt.amount, receipt.currency, {
+                  showZeroDecimals: true,
+                })}
+              </p>
+            </div>
+            {toDecimal(receipt.amount).gt(5_000_000) ? (
+              <p className="text-[11px] text-slate-500">
+                * Dikenakan Bea Meterai Rp 10.000 sesuai UU No. 10 Tahun 2020
+                (nominal &gt; Rp 5.000.000).
+              </p>
+            ) : null}
           </div>
           <div className="w-56 text-center text-xs text-slate-600">
             <p>{company.city ? `${company.city}, ` : ""}{receipt.receiptDate}</p>
             <p className="font-medium text-slate-800">
               {company.legalName ?? company.name}
             </p>
-            <div className="mt-14 border-t border-slate-400 pt-1">
+            {toDecimal(receipt.amount).gt(5_000_000) ? (
+              <div className="mx-auto mt-3 mb-2 flex h-12 w-24 items-center justify-center border border-dashed border-slate-400 text-[10px] font-medium text-slate-500">
+                Meterai Rp 10.000
+              </div>
+            ) : (
+              <div className="mt-14" />
+            )}
+            <div className="border-t border-slate-400 pt-1">
               <p className="font-semibold text-slate-900">
                 {receipt.issuerName ?? "________________"}
               </p>
