@@ -71,7 +71,7 @@ export default async function ProformaPrintPage({
               {proforma.proformaNumber}
             </p>
             <p className="text-xs text-slate-600">
-              Date: {proforma.issueDate} &middot; Due: {proforma.dueDate}
+              Tanggal: {proforma.issueDate} &middot; Jatuh Tempo: {proforma.dueDate}
             </p>
           </div>
         </header>
@@ -79,7 +79,7 @@ export default async function ProformaPrintPage({
         <section className="mt-5 grid gap-6 border-b border-slate-200 pb-5 sm:grid-cols-2 text-xs">
           <div>
             <p className="font-semibold uppercase tracking-wider text-slate-400">
-              Customer
+              Kepada Yth.
             </p>
             <p className="mt-1 text-sm font-semibold text-slate-900">
               {proforma.customerName}
@@ -94,11 +94,11 @@ export default async function ProformaPrintPage({
 
           <div className="space-y-1 sm:text-right">
             <p>
-              <span className="text-slate-500">PO Reference:</span>{" "}
+              <span className="text-slate-500">Referensi PO:</span>{" "}
               <span className="font-mono font-semibold">{proforma.poNumber}</span>
             </p>
             <p>
-              <span className="text-slate-500">Terms:</span>{" "}
+              <span className="text-slate-500">Syarat Pembayaran:</span>{" "}
               <span className="font-medium">{proforma.paymentTermsLabel}</span>
             </p>
           </div>
@@ -108,12 +108,12 @@ export default async function ProformaPrintPage({
           <table className="w-full border-collapse text-left text-xs">
             <thead>
               <tr className="border-b-2 border-slate-300 text-slate-600">
-                <th className="py-2 pr-2">#</th>
-                <th className="py-2 pr-3">SKU &amp; Item</th>
+                <th className="py-2 pr-2">No</th>
+                <th className="py-2 pr-3">SKU &amp; Deskripsi Barang</th>
                 <th className="py-2 pr-3 text-right">Qty</th>
-                <th className="py-2 pr-3 text-right">Unit Price</th>
-                <th className="py-2 pr-3 text-right">Tax</th>
-                <th className="py-2 text-right">Line Total</th>
+                <th className="py-2 pr-3 text-right">Harga Satuan</th>
+                <th className="py-2 pr-3 text-right">Pajak</th>
+                <th className="py-2 text-right">Jumlah</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -149,19 +149,19 @@ export default async function ProformaPrintPage({
         <section className="mt-6 flex justify-end border-t border-slate-300 pt-4 text-xs">
           <div className="w-64 space-y-1">
             <div className="flex justify-between">
-              <span className="text-slate-600">DPP (Tax Base)</span>
+              <span className="text-slate-600">DPP (Dasar Pengenaan Pajak)</span>
               <span className="font-mono">
                 {formatCurrency(proforma.taxBase, proforma.currency)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-600">PPN (Tax Total)</span>
+              <span className="text-slate-600">PPN</span>
               <span className="font-mono">
                 {formatCurrency(proforma.taxTotal, proforma.currency)}
               </span>
             </div>
             <div className="flex justify-between border-t border-slate-300 pt-1.5 text-sm font-bold text-slate-900">
-              <span>Proforma Total</span>
+              <span>Total Proforma</span>
               <span className="font-mono">
                 {formatCurrency(proforma.grandTotal, proforma.currency)}
               </span>

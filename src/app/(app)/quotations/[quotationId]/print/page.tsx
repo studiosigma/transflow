@@ -71,7 +71,7 @@ export default async function QuotationPrintPage({
 
           <div className="text-left sm:text-right">
             <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">
-              Quotation / Surat Penawaran
+              Surat Penawaran / Quotation
             </p>
             <p className="mt-1 font-mono text-lg font-bold text-slate-900">
               {quotation.quotationNumber}
@@ -88,7 +88,7 @@ export default async function QuotationPrintPage({
         <section className="grid gap-6 py-5 text-xs sm:grid-cols-2">
           <div className="space-y-1">
             <p className="font-semibold uppercase tracking-wider text-slate-500">
-              To Customer
+              Kepada Yth.
             </p>
             <p className="text-sm font-semibold text-slate-900">
               {quotation.customerName}
@@ -99,30 +99,30 @@ export default async function QuotationPrintPage({
             ) : null}
             {quotation.customerContactName ? (
               <p className="text-slate-600">
-                Attn: {quotation.customerContactName}
+                Up. {quotation.customerContactName}
               </p>
             ) : null}
           </div>
 
           <div className="space-y-1 sm:text-right">
             <p className="font-semibold uppercase tracking-wider text-slate-500">
-              Quotation Metadata
+              Detail Penawaran
             </p>
             <p>
-              <span className="text-slate-500">Date:</span>{" "}
+              <span className="text-slate-500">Tanggal:</span>{" "}
               {quotation.quotationDate}
             </p>
             <p>
-              <span className="text-slate-500">Valid Until:</span>{" "}
+              <span className="text-slate-500">Berlaku Hingga:</span>{" "}
               {quotation.validUntil}
             </p>
             <p>
-              <span className="text-slate-500">Payment Terms:</span>{" "}
+              <span className="text-slate-500">Syarat Pembayaran:</span>{" "}
               {quotation.paymentTermsLabel}
             </p>
             <p>
-              <span className="text-slate-500">Prepared By:</span>{" "}
-              {quotation.salesPersonName ?? "Sales Team"}
+              <span className="text-slate-500">Disiapkan Oleh:</span>{" "}
+              {quotation.salesPersonName ?? "Tim Penjualan"}
             </p>
           </div>
         </section>
@@ -131,11 +131,11 @@ export default async function QuotationPrintPage({
           <thead>
             <tr className="border-y border-slate-300 bg-slate-50 text-slate-700">
               <th className="py-2 pr-2">No</th>
-              <th className="py-2 pr-2">SKU / Description</th>
+              <th className="py-2 pr-2">SKU / Deskripsi</th>
               <th className="py-2 pr-2 text-right">Qty</th>
-              <th className="py-2 pr-2 text-right">Unit Price</th>
-              <th className="py-2 pr-2 text-right">Discount</th>
-              <th className="py-2 pr-2 text-right">Tax</th>
+              <th className="py-2 pr-2 text-right">Harga Satuan</th>
+              <th className="py-2 pr-2 text-right">Diskon</th>
+              <th className="py-2 pr-2 text-right">Pajak</th>
               <th className="py-2 text-right">Total</th>
             </tr>
           </thead>
@@ -185,7 +185,7 @@ export default async function QuotationPrintPage({
             {quotation.termsAndConditions ? (
               <div className="whitespace-pre-line">
                 <p className="font-semibold text-slate-800">
-                  Terms &amp; Conditions:
+                  Syarat &amp; Ketentuan:
                 </p>
                 <p>{quotation.termsAndConditions}</p>
               </div>
@@ -200,25 +200,25 @@ export default async function QuotationPrintPage({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-600">Discount Total</span>
+              <span className="text-slate-600">Total Diskon</span>
               <span className="font-mono">
                 -{formatCurrency(quotation.discountTotal, quotation.currency)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-600">Tax Base (DPP)</span>
+              <span className="text-slate-600">DPP (Dasar Pengenaan Pajak)</span>
               <span className="font-mono">
                 {formatCurrency(quotation.taxBase, quotation.currency)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-600">Tax Total (PPN)</span>
+              <span className="text-slate-600">PPN</span>
               <span className="font-mono">
                 {formatCurrency(quotation.taxTotal, quotation.currency)}
               </span>
             </div>
             <div className="flex justify-between border-t border-slate-300 pt-2 text-sm font-bold text-slate-900">
-              <span>Grand Total</span>
+              <span>Total Penawaran</span>
               <span className="font-mono">
                 {formatCurrency(quotation.grandTotal, quotation.currency)}
               </span>
@@ -228,14 +228,14 @@ export default async function QuotationPrintPage({
 
         <footer className="mt-10 grid grid-cols-2 gap-8 text-center text-xs text-slate-600">
           <div>
-            <p>Prepared By,</p>
+            <p>Hormat Kami,</p>
             <div className="h-16" />
             <p className="font-semibold text-slate-900">
               {quotation.salesPersonName ?? company.name}
             </p>
           </div>
           <div>
-            <p>Customer Acceptance,</p>
+            <p>Disetujui Oleh,</p>
             <div className="h-16" />
             <p className="font-semibold text-slate-900">
               {quotation.customerName}

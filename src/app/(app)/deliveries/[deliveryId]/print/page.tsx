@@ -52,13 +52,13 @@ export default async function DeliveryPrintPage({
 
           <div className="text-left sm:text-right">
             <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">
-              Surat Jalan / Delivery Order
+              Surat Jalan
             </p>
             <p className="mt-1 font-mono text-lg font-bold text-slate-900">
               {sj.sjNumber}
             </p>
             <p className="text-xs text-slate-600">
-              Date: {sj.deliveryDate} &middot; Status:{" "}
+              Tanggal: {sj.deliveryDate} &middot; Status:{" "}
               <span className="font-medium uppercase">{sj.status}</span>
             </p>
           </div>
@@ -67,7 +67,7 @@ export default async function DeliveryPrintPage({
         <section className="mt-5 grid gap-6 border-b border-slate-200 pb-5 sm:grid-cols-2">
           <div className="text-xs">
             <p className="font-semibold uppercase tracking-wider text-slate-400">
-              Deliver To
+              Tujuan Pengiriman
             </p>
             <p className="mt-1 text-sm font-semibold text-slate-900">
               {sj.customerName}
@@ -77,17 +77,17 @@ export default async function DeliveryPrintPage({
             </p>
             {sj.customerContactName ? (
               <p className="mt-1 text-slate-600">
-                Attention: {sj.customerContactName}
+                Up. {sj.customerContactName}
               </p>
             ) : null}
           </div>
 
           <div className="space-y-1 text-xs sm:text-right">
             <p className="font-semibold uppercase tracking-wider text-slate-400">
-              Order &amp; Logistics Reference
+              Referensi Pesanan &amp; Pengiriman
             </p>
             <p className="mt-1 text-slate-700">
-              Customer PO:{" "}
+              PO Customer:{" "}
               <span className="font-mono font-semibold text-slate-900">
                 {sj.poNumber}
               </span>
@@ -101,13 +101,13 @@ export default async function DeliveryPrintPage({
             ) : null}
             {sj.driverName || sj.vehicleNumber ? (
               <p className="text-slate-700">
-                Driver / Vehicle:{" "}
+                Pengemudi / Kendaraan:{" "}
                 {[sj.driverName, sj.vehicleNumber].filter(Boolean).join(" · ")}
               </p>
             ) : null}
             {sj.expeditionName || sj.trackingNumber ? (
               <p className="text-slate-700">
-                Courier / Tracking:{" "}
+                Ekspedisi / Resi:{" "}
                 {[sj.expeditionName, sj.trackingNumber]
                   .filter(Boolean)
                   .join(" · ")}
@@ -122,10 +122,10 @@ export default async function DeliveryPrintPage({
               <tr className="border-b-2 border-slate-300 text-slate-600">
                 <th className="py-2 pr-2">No</th>
                 <th className="py-2 pr-3">SKU</th>
-                <th className="py-2 pr-3">Item Description</th>
-                <th className="py-2 pr-3 text-right">Quantity</th>
-                <th className="py-2 pr-3">Unit</th>
-                <th className="py-2">Remarks</th>
+                <th className="py-2 pr-3">Nama Barang</th>
+                <th className="py-2 pr-3 text-right">Qty</th>
+                <th className="py-2 pr-3">Satuan</th>
+                <th className="py-2">Keterangan</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -157,29 +157,29 @@ export default async function DeliveryPrintPage({
 
         {sj.notes ? (
           <section className="mt-5 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-            <span className="font-semibold">Delivery Notes:</span> {sj.notes}
+            <span className="font-semibold">Catatan Pengiriman:</span> {sj.notes}
           </section>
         ) : null}
 
         <footer className="mt-10 grid grid-cols-3 gap-6 pt-4 text-center text-xs text-slate-600">
           <div>
-            <p className="font-medium text-slate-800">Prepared By (Warehouse)</p>
+            <p className="font-medium text-slate-800">Disiapkan Oleh (Gudang)</p>
             <div className="mt-14 border-t border-slate-300 pt-1">
-              Name &amp; Signature
+              Nama &amp; Tanda Tangan
             </div>
           </div>
           <div>
-            <p className="font-medium text-slate-800">Delivered By (Driver)</p>
+            <p className="font-medium text-slate-800">Dikirim Oleh (Pengemudi)</p>
             <div className="mt-14 border-t border-slate-300 pt-1">
-              {sj.driverName ?? "Name & Signature"}
+              {sj.driverName ?? "Nama & Tanda Tangan"}
             </div>
           </div>
           <div>
             <p className="font-medium text-slate-800">
-              Received In Good Order By
+              Diterima Dengan Baik Oleh
             </p>
             <div className="mt-14 border-t border-slate-300 pt-1">
-              Customer Stamp &amp; Signature
+              Cap &amp; Tanda Tangan Penerima
             </div>
           </div>
         </footer>

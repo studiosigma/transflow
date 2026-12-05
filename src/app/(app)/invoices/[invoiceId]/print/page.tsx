@@ -81,7 +81,7 @@ export default async function InvoicePrintPage({
 
           <div className="text-left sm:text-right">
             <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">
-              Commercial Invoice / Tagihan
+              Invoice / Faktur Tagihan
             </p>
             <p className="mt-1 font-mono text-lg font-bold text-slate-900">
               {invoice.invoiceNumber}
@@ -98,7 +98,7 @@ export default async function InvoicePrintPage({
         <section className="mt-5 grid gap-6 border-b border-slate-200 pb-5 sm:grid-cols-2 text-xs">
           <div>
             <p className="font-semibold uppercase tracking-wider text-slate-400">
-              Bill To
+              Kepada Yth.
             </p>
             <p className="mt-1 text-sm font-semibold text-slate-900">
               {invoice.customerName}
@@ -113,19 +113,19 @@ export default async function InvoicePrintPage({
 
           <div className="space-y-1 sm:text-right">
             <p>
-              <span className="text-slate-500">Invoice Date:</span>{" "}
+              <span className="text-slate-500">Tanggal Invoice:</span>{" "}
               <span className="font-medium">{invoice.invoiceDate}</span>
             </p>
             <p>
-              <span className="text-slate-500">Due Date:</span>{" "}
+              <span className="text-slate-500">Jatuh Tempo:</span>{" "}
               <span className="font-medium">{invoice.dueDate}</span>
             </p>
             <p>
-              <span className="text-slate-500">Terms:</span>{" "}
+              <span className="text-slate-500">Syarat Pembayaran:</span>{" "}
               <span className="font-medium">{invoice.paymentTermsLabel}</span>
             </p>
             <p>
-              <span className="text-slate-500">PO Reference:</span>{" "}
+              <span className="text-slate-500">Referensi PO:</span>{" "}
               <span className="font-mono font-semibold">{invoice.poNumber}</span>
               {invoice.externalPoNumber ? ` (${invoice.externalPoNumber})` : ""}
             </p>
@@ -142,12 +142,12 @@ export default async function InvoicePrintPage({
           <table className="w-full border-collapse text-left text-xs">
             <thead>
               <tr className="border-b-2 border-slate-300 text-slate-600">
-                <th className="py-2 pr-2">#</th>
-                <th className="py-2 pr-3">SKU &amp; Item Description</th>
+                <th className="py-2 pr-2">No</th>
+                <th className="py-2 pr-3">SKU &amp; Deskripsi Barang</th>
                 <th className="py-2 pr-3 text-right">Qty</th>
-                <th className="py-2 pr-3 text-right">Unit Price</th>
-                <th className="py-2 pr-3 text-right">Tax</th>
-                <th className="py-2 text-right">Line Total</th>
+                <th className="py-2 pr-3 text-right">Harga Satuan</th>
+                <th className="py-2 pr-3 text-right">Pajak</th>
+                <th className="py-2 text-right">Jumlah</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -192,7 +192,7 @@ export default async function InvoicePrintPage({
             {company.bankAccounts.length > 0 ? (
               <div className="rounded-md border border-slate-200 p-3">
                 <p className="font-semibold text-slate-800">
-                  Payment Remittance Account:
+                  Rekening Pembayaran:
                 </p>
                 {company.bankAccounts.map((bank, i) => (
                   <p key={i} className="mt-1">
@@ -215,32 +215,32 @@ export default async function InvoicePrintPage({
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-600">Discount</span>
+              <span className="text-slate-600">Diskon</span>
               <span className="font-mono">
                 - {formatCurrency(invoice.discountTotal, invoice.currency)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-600">DPP (Tax Base)</span>
+              <span className="text-slate-600">DPP (Dasar Pengenaan Pajak)</span>
               <span className="font-mono">
                 {formatCurrency(invoice.taxBase, invoice.currency)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-600">PPN (Tax Total)</span>
+              <span className="text-slate-600">PPN</span>
               <span className="font-mono">
                 {formatCurrency(invoice.taxTotal, invoice.currency)}
               </span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-1.5 font-semibold">
-              <span>Invoice Total</span>
+              <span>Total Tagihan</span>
               <span className="font-mono">
                 {formatCurrency(invoice.grandTotal, invoice.currency)}
               </span>
             </div>
             {Number(invoice.creditNoteTotal) > 0 ? (
               <div className="flex justify-between text-amber-700">
-                <span>Credit Notes (-)</span>
+                <span>Nota Kredit (-)</span>
                 <span className="font-mono">
                   - {formatCurrency(invoice.creditNoteTotal, invoice.currency)}
                 </span>
@@ -248,14 +248,14 @@ export default async function InvoicePrintPage({
             ) : null}
             {Number(invoice.debitNoteTotal) > 0 ? (
               <div className="flex justify-between text-blue-700">
-                <span>Debit Notes (+)</span>
+                <span>Nota Debit (+)</span>
                 <span className="font-mono">
                   + {formatCurrency(invoice.debitNoteTotal, invoice.currency)}
                 </span>
               </div>
             ) : null}
             <div className="flex justify-between border-t border-slate-300 pt-2 text-sm font-bold text-slate-900">
-              <span>Net Payable</span>
+              <span>Total Bersih Dibayar</span>
               <span className="font-mono">
                 {formatCurrency(invoice.netInvoiceTotal, invoice.currency)}
               </span>
@@ -273,7 +273,7 @@ export default async function InvoicePrintPage({
             ) : null}
           </div>
           <div className="w-56 text-center">
-            <p className="font-medium text-slate-800">Authorized Finance</p>
+            <p className="font-medium text-slate-800">Hormat Kami (Keuangan)</p>
             {requiresMeterai ? (
               <>
                 <div className="mx-auto mt-3 mb-2 flex h-12 w-24 items-center justify-center border border-dashed border-slate-400 text-[10px] font-medium text-slate-500">
