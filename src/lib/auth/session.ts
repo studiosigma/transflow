@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import {
   assertPermission,
   assertRole,
@@ -78,77 +79,82 @@ function mapCompanyRow(row: RawCompanyRow): CompanyProfile {
 
 /**
  * Loads the authenticated user's profile, active company, and resolved RBAC permissions.
+ * Memoized per request via React `cache()` and parallelizes company + permission queries.
  * Returns null if unauthenticated or if Supabase environment is not configured yet.
  */
-export async function getOptionalSession(): Promise<UserSessionContext | null> {
-  if (!isSupabaseConfigured()) {
-    return null;
-  }
+export const getOptionalSession = cache(
+  async (): Promise<UserSessionContext | null> => {
+    if (!isSupabaseConfigured()) {
+      return null;
+    }
 
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user: authUser },
-    error: authError,
-  } = await supabase.auth.getUser();
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user: authUser },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-  if (authError || !authUser) {
-    return null;
-  }
+    if (authError || !authUser) {
+      return null;
+    }
 
-  const { data: userRow, error: userError } = await supabase
-    .from("users")
-    .select("id, company_id, full_name, email, phone, role, is_active")
-    .eq("id", authUser.id)
-    .maybeSingle<RawUserRow>();
+    const { data: userRow, error: userError } = await supabase
+      .from("users")
+      .select("id, company_id, full_name, email, phone, role, is_active")
+      .eq("id", authUser.id)
+      .maybeSingle<RawUserRow>();
 
-  if (userError || !userRow || !userRow.is_active) {
-    return null;
-  }
+    if (userError || !userRow || !userRow.is_active) {
+      return null;
+    }
 
-  const { data: companyRow, error: companyError } = await supabase
-    .from("companies")
-    .select(
-      "id, code, name, legal_name, npwp, nib, address, city, province, postal_code, phone, email, website, default_currency, bank_accounts, logo_document_id, is_active",
-    )
-    .eq("id", userRow.company_id)
-    .maybeSingle<RawCompanyRow>();
+    const [companyRes, permissionRes] = await Promise.all([
+      supabase
+        .from("companies")
+        .select(
+          "id, code, name, legal_name, npwp, nib, address, city, province, postal_code, phone, email, website, default_currency, bank_accounts, logo_document_id, is_active",
+        )
+        .eq("id", userRow.company_id)
+        .maybeSingle<RawCompanyRow>(),
+      supabase
+        .from("role_permissions")
+        .select("id, company_id, role, permission_key, is_allowed")
+        .eq("role", userRow.role)
+        .returns<RawRolePermissionRow[]>(),
+    ]);
 
-  if (companyError || !companyRow || !companyRow.is_active) {
-    return null;
-  }
+    const { data: companyRow, error: companyError } = companyRes;
+    if (companyError || !companyRow || !companyRow.is_active) {
+      return null;
+    }
 
-  const { data: permissionRows } = await supabase
-    .from("role_permissions")
-    .select("id, company_id, role, permission_key, is_allowed")
-    .eq("role", userRow.role)
-    .returns<RawRolePermissionRow[]>();
-
-  const overrides: RolePermissionOverride[] = (permissionRows ?? []).map(
-    (row) => ({
+    const overrides: RolePermissionOverride[] = (
+      permissionRes.data ?? []
+    ).map((row) => ({
       id: row.id,
       companyId: row.company_id,
       role: row.role,
       permissionKey: row.permission_key,
       isAllowed: row.is_allowed,
-    }),
-  );
+    }));
 
-  const permissions = resolveEffectivePermissions(userRow.role, overrides);
+    const permissions = resolveEffectivePermissions(userRow.role, overrides);
 
-  return {
-    user: {
-      id: userRow.id,
-      companyId: userRow.company_id,
-      fullName: userRow.full_name,
-      email: userRow.email,
-      phone: userRow.phone,
-      role: userRow.role,
-      isActive: userRow.is_active,
-    },
-    company: mapCompanyRow(companyRow),
-    permissions,
-  };
-}
+    return {
+      user: {
+        id: userRow.id,
+        companyId: userRow.company_id,
+        fullName: userRow.full_name,
+        email: userRow.email,
+        phone: userRow.phone,
+        role: userRow.role,
+        isActive: userRow.is_active,
+      },
+      company: mapCompanyRow(companyRow),
+      permissions,
+    };
+  },
+);
 
 /**
  * Requires an active authenticated session for Server Actions and API routes.
