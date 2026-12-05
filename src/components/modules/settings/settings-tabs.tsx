@@ -1,11 +1,12 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { ImageIcon, Plus, Trash2, Upload } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
 import {
   type ActionResult,
   createCompanyUserAction,
   createTaxRateAction,
+  removeCompanyLogoAction,
   toggleCompanyUserActiveAction,
   updateCompanyProfileAction,
   updateCompanySettingsAction,
@@ -13,6 +14,7 @@ import {
   updateRolePermissionAction,
   upsertDocumentSequenceAction,
   updateTaxRateAction,
+  uploadCompanyLogoAction,
 } from "@/actions/settings.actions";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -93,6 +95,10 @@ export function SettingsTabs({
   const [bankAccounts, setBankAccounts] = useState<BankAccountInfo[]>(
     company.bankAccounts,
   );
+  const [logoDocumentId, setLogoDocumentId] = useState<string | null>(
+    company.logoDocumentId ?? null,
+  );
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Settings & Policy state
   const [policy, setPolicy] = useState({
@@ -218,6 +224,88 @@ export function SettingsTabs({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
+            <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-slate-50/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white">
+                  {logoDocumentId ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/api/documents/${logoDocumentId}/download?mode=preview`}
+                      alt="Company logo"
+                      className="max-h-14 max-w-24 object-contain"
+                    />
+                  ) : (
+                    <ImageIcon className="h-6 w-6 text-slate-300" />
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-slate-900">
+                    Company Logo (Kop Surat)
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    PNG, JPG, or WEBP up to 5 MiB. Shown on printed Invoices,
+                    Surat Jalan, Quotations, Proforma, BAST, and Kwitansi.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const formData = new FormData();
+                    formData.append("file", file);
+                    setFeedback(null);
+                    startTransition(async () => {
+                      const res = await uploadCompanyLogoAction(formData);
+                      setFeedback(res);
+                      if (res.ok && res.logoDocumentId !== undefined) {
+                        setLogoDocumentId(res.logoDocumentId);
+                      }
+                      if (logoInputRef.current) {
+                        logoInputRef.current.value = "";
+                      }
+                    });
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => logoInputRef.current?.click()}
+                >
+                  <Upload className="mr-1.5 h-3.5 w-3.5" />
+                  {logoDocumentId ? "Change Logo" : "Upload Logo"}
+                </Button>
+                {logoDocumentId ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => {
+                      setFeedback(null);
+                      startTransition(async () => {
+                        const res = await removeCompanyLogoAction();
+                        setFeedback(res);
+                        if (res.ok) {
+                          setLogoDocumentId(null);
+                        }
+                      });
+                    }}
+                  >
+                    <Trash2 className="mr-1 h-3.5 w-3.5 text-red-500" />
+                    Remove
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Company Name</Label>

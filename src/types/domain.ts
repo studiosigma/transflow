@@ -161,6 +161,7 @@ export interface CompanyProfile {
   website: string | null;
   defaultCurrency: string;
   bankAccounts: BankAccountInfo[];
+  logoDocumentId?: string | null;
   isActive: boolean;
 }
 

@@ -1,6 +1,7 @@
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CompanyLetterhead } from "@/components/shared/company-letterhead";
 import { PrintButton } from "@/components/shared/print-button";
 import { Alert } from "@/components/ui/alert";
 import { canViewPricing } from "@/lib/auth/permissions";
@@ -73,14 +74,7 @@ export default async function ReceiptPrintPage({
         ) : null}
 
         <header className="flex flex-col justify-between gap-3 border-b border-slate-300 pb-4 sm:flex-row">
-          <div>
-            <h1 className="text-lg font-bold">
-              {company.legalName ?? company.name}
-            </h1>
-            {company.address ? (
-              <p className="mt-0.5 text-xs text-slate-600">{company.address}</p>
-            ) : null}
-          </div>
+          <CompanyLetterhead company={company} showCityLine={false} compact />
           <div className="text-left sm:text-right">
             <p className="text-2xl font-extrabold uppercase tracking-widest text-blue-800">
               Kwitansi

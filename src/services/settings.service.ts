@@ -25,6 +25,7 @@ import {
 } from "@/lib/validators/settings";
 import { recordAuditLog } from "@/services/audit.service";
 import { SEQUENCE_TYPE_CATALOG } from "@/services/numbering.service";
+import { uploadDocumentRecord } from "@/services/storage.service";
 import type {
   AuthenticatedUserProfile,
   BankAccountInfo,
@@ -89,6 +90,7 @@ interface RawCompanyRow {
   website: string | null;
   default_currency: string;
   bank_accounts: BankAccountInfo[] | null;
+  logo_document_id: string | null;
   is_active: boolean;
 }
 
@@ -158,6 +160,7 @@ function mapCompanyRow(row: RawCompanyRow): CompanyProfile {
     website: row.website,
     defaultCurrency: row.default_currency,
     bankAccounts: Array.isArray(row.bank_accounts) ? row.bank_accounts : [],
+    logoDocumentId: row.logo_document_id,
     isActive: row.is_active,
   };
 }
@@ -464,6 +467,119 @@ export async function updateCompanyProfile(
       legalName: updated.legalName,
       npwp: updated.npwp,
       defaultCurrency: updated.defaultCurrency,
+    },
+  });
+
+  return updated;
+}
+
+const ALLOWED_LOGO_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+]);
+const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MiB
+
+export interface UploadCompanyLogoInput {
+  fileName: string;
+  mimeType: string;
+  fileBytes: Uint8Array;
+}
+
+export async function uploadCompanyLogo(
+  supabase: SupabaseClient,
+  adminStorageClient: SupabaseClient,
+  session: UserSessionContext,
+  input: UploadCompanyLogoInput,
+): Promise<CompanyProfile> {
+  assertPermission(session, "system.manage_settings");
+  if (input.fileBytes.byteLength <= 0) {
+    throw new ValidationError("Logo file cannot be empty.");
+  }
+  if (input.fileBytes.byteLength > MAX_LOGO_SIZE_BYTES) {
+    throw new ValidationError("Logo file exceeds maximum size of 5 MiB.");
+  }
+  if (!ALLOWED_LOGO_MIME_TYPES.has(input.mimeType)) {
+    throw new ValidationError(
+      `Unsupported logo format '${input.mimeType}'. Allowed: PNG, JPG, WEBP.`,
+    );
+  }
+
+  const doc = await uploadDocumentRecord(supabase, adminStorageClient, session, {
+    documentType: "other",
+    referenceType: "company_logo",
+    referenceId: session.company.id,
+    fileName: input.fileName,
+    mimeType: input.mimeType,
+    fileBytes: input.fileBytes,
+    notes: "Company letterhead logo",
+  });
+
+  const { data, error } = await supabase
+    .from("companies")
+    .update({ logo_document_id: doc.id })
+    .eq("id", session.company.id)
+    .select("*")
+    .single<RawCompanyRow>();
+
+  if (error || !data) {
+    throw new DomainError(
+      `Failed to link company logo: ${error?.message ?? "unknown"}`,
+      "COMPANY_LOGO_UPDATE_FAILED",
+      500,
+    );
+  }
+
+  const updated = mapCompanyRow(data);
+  await recordAuditLog(supabase, session, {
+    entityType: "company",
+    entityId: updated.id,
+    entityNumber: updated.code,
+    action: "company.logo_updated",
+    oldValues: {
+      logoDocumentId: session.company.logoDocumentId ?? null,
+    },
+    newValues: {
+      logoDocumentId: doc.id,
+      fileName: doc.fileName,
+    },
+  });
+
+  return updated;
+}
+
+export async function removeCompanyLogo(
+  supabase: SupabaseClient,
+  session: UserSessionContext,
+): Promise<CompanyProfile> {
+  assertPermission(session, "system.manage_settings");
+
+  const { data, error } = await supabase
+    .from("companies")
+    .update({ logo_document_id: null })
+    .eq("id", session.company.id)
+    .select("*")
+    .single<RawCompanyRow>();
+
+  if (error || !data) {
+    throw new DomainError(
+      `Failed to remove company logo: ${error?.message ?? "unknown"}`,
+      "COMPANY_LOGO_REMOVE_FAILED",
+      500,
+    );
+  }
+
+  const updated = mapCompanyRow(data);
+  await recordAuditLog(supabase, session, {
+    entityType: "company",
+    entityId: updated.id,
+    entityNumber: updated.code,
+    action: "company.logo_removed",
+    oldValues: {
+      logoDocumentId: session.company.logoDocumentId ?? null,
+    },
+    newValues: {
+      logoDocumentId: null,
     },
   });
 

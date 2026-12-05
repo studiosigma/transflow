@@ -1,6 +1,7 @@
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CompanyLetterhead } from "@/components/shared/company-letterhead";
 import { PrintButton } from "@/components/shared/print-button";
 import { Alert } from "@/components/ui/alert";
 import { requirePageSession } from "@/lib/auth/session";
@@ -66,24 +67,7 @@ export default async function QuotationPrintPage({
 
       <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-8 text-slate-900 shadow-xs print:max-w-none print:rounded-none print:border-0 print:p-4 print:shadow-none">
         <header className="flex flex-col justify-between gap-4 border-b border-slate-300 pb-5 sm:flex-row">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">
-              {company.legalName ?? company.name}
-            </h1>
-            {company.address ? (
-              <p className="mt-1 text-xs text-slate-600">{company.address}</p>
-            ) : null}
-            <p className="text-xs text-slate-600">
-              {[company.city, company.province, company.postalCode]
-                .filter(Boolean)
-                .join(", ")}
-            </p>
-            {company.npwp ? (
-              <p className="mt-1 text-xs text-slate-600">
-                NPWP: {company.npwp}
-              </p>
-            ) : null}
-          </div>
+          <CompanyLetterhead company={company} showNpwp showContact />
 
           <div className="text-left sm:text-right">
             <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">

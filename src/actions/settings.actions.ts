@@ -9,12 +9,14 @@ import { upsertDocumentSequence } from "@/services/numbering.service";
 import {
   createCompanyUser,
   createTaxRate,
+  removeCompanyLogo,
   toggleCompanyUserActive,
   updateCompanyProfile,
   updateCompanyRolePermission,
   updateCompanySettings,
   updateCompanyUserRole,
   updateTaxRate,
+  uploadCompanyLogo,
 } from "@/services/settings.service";
 
 export interface ActionResult {
@@ -43,6 +45,48 @@ export async function updateCompanyProfileAction(
     revalidatePath("/settings");
     revalidatePath("/dashboard");
     return { ok: true, message: "Company profile updated." };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function uploadCompanyLogoAction(
+  formData: FormData,
+): Promise<ActionResult & { logoDocumentId?: string | null }> {
+  try {
+    const session = await requireAuth();
+    const file = formData.get("file");
+    if (!(file instanceof File)) {
+      return { ok: false, error: "Please select an image file to upload." };
+    }
+    const supabase = await createSupabaseServerClient();
+    const adminClient = createSupabaseAdminClient();
+    const fileBytes = new Uint8Array(await file.arrayBuffer());
+    const updated = await uploadCompanyLogo(supabase, adminClient, session, {
+      fileName: file.name,
+      mimeType: file.type,
+      fileBytes,
+    });
+    revalidatePath("/settings");
+    revalidatePath("/dashboard");
+    return {
+      ok: true,
+      message: "Company logo uploaded.",
+      logoDocumentId: updated.logoDocumentId ?? null,
+    };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function removeCompanyLogoAction(): Promise<ActionResult> {
+  try {
+    const session = await requireAuth();
+    const supabase = await createSupabaseServerClient();
+    await removeCompanyLogo(supabase, session);
+    revalidatePath("/settings");
+    revalidatePath("/dashboard");
+    return { ok: true, message: "Company logo removed." };
   } catch (err) {
     return toActionError(err);
   }
