@@ -56,6 +56,7 @@ export function InvoiceDetailView({
   detail,
   sjs,
   basts,
+  billingDocs = [],
   requireDeliveryBeforeInvoice,
   allowOverInvoiceWithOverride,
   canManageInvoices,
@@ -68,6 +69,7 @@ export function InvoiceDetailView({
   detail: InvoiceDetailData;
   sjs: EligibleRefDoc[];
   basts: EligibleRefDoc[];
+  billingDocs?: { id: string; documentType: string; fileName: string }[];
   requireDeliveryBeforeInvoice: boolean;
   allowOverInvoiceWithOverride: boolean;
   canManageInvoices: boolean;
@@ -88,6 +90,26 @@ export function InvoiceDetailView({
     poGrandTotal,
     mismatches,
   } = detail;
+
+  const poDocs = billingDocs.filter((d) => d.documentType === "customer_po");
+  const deliveryReceiptDocs = billingDocs.filter(
+    (d) => d.documentType === "delivery_receipt",
+  );
+  const activeTaxInvoices = taxInvoices.filter((t) => t.status !== "cancelled");
+  const taxInvoiceWithPdf = activeTaxInvoices.find((t) => t.documentId);
+  const requiresMeterai =
+    invoice.currency === "IDR" && Number(invoice.netInvoiceTotal) > 5_000_000;
+  const isInvoiceIssued =
+    invoice.status !== "draft" && invoice.status !== "cancelled";
+  const hasPoReady = poDocs.length > 0 || Boolean(invoice.externalPoNumber);
+  const hasSjSignedReady = deliveryReceiptDocs.length > 0;
+  const hasTaxReady = activeTaxInvoices.length > 0;
+  const readyCount = [
+    hasPoReady,
+    hasSjSignedReady,
+    isInvoiceIssued,
+    hasTaxReady,
+  ].filter(Boolean).length;
 
   const isLocked = invoice.status !== "draft";
   const isFinalActive =
@@ -769,6 +791,167 @@ export function InvoiceDetailView({
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base">
+                Kelengkapan Penagihan (Tukar Faktur)
+              </CardTitle>
+              <CardDescription>
+                Checklist 4 dokumen utama penagihan B2B: PO, Surat Jalan TTD,
+                Invoice, dan Faktur Pajak.
+              </CardDescription>
+            </div>
+            <Badge variant={readyCount === 4 ? "success" : "secondary"}>
+              {readyCount}/4 Lengkap
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-lg border border-slate-200 p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-900">1. PO Customer</span>
+                {hasPoReady ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <XCircle className="h-4 w-4 text-amber-500" />
+                )}
+              </div>
+              <p className="mt-1 text-slate-500">
+                {invoice.externalPoNumber
+                  ? `Ext: ${invoice.externalPoNumber}`
+                  : invoice.poNumber}
+              </p>
+              <div className="mt-2">
+                {poDocs[0] ? (
+                  <a
+                    href={`/api/documents/${poDocs[0].id}/download?mode=preview`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+                  >
+                    <Download className="h-3 w-3" />
+                    Lihat File PO
+                  </a>
+                ) : (
+                  <Link
+                    href={`/purchase-orders/${invoice.purchaseOrderId}` as "/purchase-orders"}
+                    className="font-medium text-slate-600 hover:underline"
+                  >
+                    Unggah di PO &rarr;
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-900">
+                  2. Surat Jalan TTD
+                </span>
+                {hasSjSignedReady ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <XCircle className="h-4 w-4 text-amber-500" />
+                )}
+              </div>
+              <p className="mt-1 text-slate-500">
+                {invoice.sjNumber ?? "Belum ditautkan ke SJ"}
+              </p>
+              <div className="mt-2">
+                {deliveryReceiptDocs[0] ? (
+                  <a
+                    href={`/api/documents/${deliveryReceiptDocs[0].id}/download?mode=preview`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+                  >
+                    <Download className="h-3 w-3" />
+                    Lihat SJ TTD
+                  </a>
+                ) : (
+                  <Link
+                    href={
+                      (invoice.deliveryOrderId
+                        ? `/deliveries/${invoice.deliveryOrderId}`
+                        : "/deliveries") as "/deliveries"
+                    }
+                    className="font-medium text-slate-600 hover:underline"
+                  >
+                    Unggah Bukti Terima &rarr;
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-900">3. Invoice</span>
+                {isInvoiceIssued ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <XCircle className="h-4 w-4 text-amber-500" />
+                )}
+              </div>
+              <p className="mt-1 text-slate-500">
+                {isInvoiceIssued
+                  ? requiresMeterai
+                    ? "Terbit · Perlu Meterai Rp 10.000"
+                    : "Terbit · Siap cetak"
+                  : `Status: ${invoice.status}`}
+              </p>
+              <div className="mt-2">
+                <Link
+                  href={`/invoices/${invoice.id}/print` as "/invoices"}
+                  className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+                >
+                  <Printer className="h-3 w-3" />
+                  Cetak Invoice
+                </Link>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-900">
+                  4. Faktur Pajak
+                </span>
+                {hasTaxReady ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <XCircle className="h-4 w-4 text-amber-500" />
+                )}
+              </div>
+              <p className="mt-1 text-slate-500">
+                {activeTaxInvoices[0]?.taxInvoiceNumber ?? "Belum ada NSFP"}
+              </p>
+              <div className="mt-2">
+                {taxInvoiceWithPdf?.documentId ? (
+                  <a
+                    href={`/api/documents/${taxInvoiceWithPdf.documentId}/download?mode=preview`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+                  >
+                    <Download className="h-3 w-3" />
+                    Lihat e-Faktur PDF
+                  </a>
+                ) : (
+                  <Link
+                    href="/tax-invoices"
+                    className="font-medium text-slate-600 hover:underline"
+                  >
+                    Kelola Faktur Pajak &rarr;
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

@@ -43,7 +43,7 @@ export default async function InvoiceDetailPage({
     throw err;
   }
 
-  const [sjsRes, bastsRes, settingsRes] = await Promise.all([
+  const [sjsRes, bastsRes, settingsRes, docsRes] = await Promise.all([
     supabase
       .from("delivery_orders")
       .select("id, sj_number, purchase_order_id")
@@ -70,6 +70,14 @@ export default async function InvoiceDetailPage({
         require_delivery_before_invoice: boolean;
         allow_over_invoice_with_override: boolean;
       }>(),
+    supabase
+      .from("documents")
+      .select("id, document_type, file_name")
+      .eq("company_id", session.company.id)
+      .eq("purchase_order_id", detail.invoice.purchaseOrderId)
+      .eq("is_archived", false)
+      .in("document_type", ["customer_po", "delivery_receipt"])
+      .returns<{ id: string; document_type: string; file_name: string }[]>(),
   ]);
 
   return (
@@ -84,6 +92,11 @@ export default async function InvoiceDetailPage({
         id: b.id,
         number: b.bast_number,
         purchaseOrderId: b.purchase_order_id,
+      }))}
+      billingDocs={(docsRes.data ?? []).map((d) => ({
+        id: d.id,
+        documentType: d.document_type,
+        fileName: d.file_name,
       }))}
       requireDeliveryBeforeInvoice={
         settingsRes.data?.require_delivery_before_invoice ?? true
