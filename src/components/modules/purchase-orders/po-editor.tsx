@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 import { uploadPurchaseOrderDocumentAction } from "@/actions/purchase-order.actions";
 import { MoneyDisplay } from "@/components/shared/money-display";
+import { QuickProductPanel } from "@/components/shared/quick-product-panel";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -70,10 +71,15 @@ export function PoEditor({
   onSuccess,
   onCancel,
 }: PoEditorProps) {
+  const [catalogProducts, setCatalogProducts] =
+    useState<ProductCatalogItem[]>(products);
   const activeCustomers = customers.filter(
     (c) => !c.archivedAt || c.id === initialDetail?.purchaseOrder.customerId,
   );
-  const activeProducts = products.filter((p) => p.isActive && !p.archivedAt);
+  const activeProducts = catalogProducts.filter(
+    (p) => p.isActive && !p.archivedAt,
+  );
+  const [quickProductOpen, setQuickProductOpen] = useState(false);
   const activeTaxRates = taxRates.filter((t) => t.isActive);
 
   const firstCustomer = activeCustomers[0];
@@ -471,22 +477,66 @@ export function PoEditor({
           ) : null}
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-semibold text-slate-900">
                 PO Line Items ({lines.length})
               </h4>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setLines((prev) => [...prev, makeBlankLine("")])
-                }
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Item
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setQuickProductOpen((v) => !v)}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Tambah Produk Baru
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setLines((prev) => [...prev, makeBlankLine("")])
+                  }
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Item
+                </Button>
+              </div>
             </div>
+
+            {quickProductOpen ? (
+              <QuickProductPanel
+                currency={currency}
+                defaultTaxRateId={defaultTaxRateId}
+                onClose={() => setQuickProductOpen(false)}
+                onCreated={(createdProduct, fallbackPrice) => {
+                  setCatalogProducts((prev) => [...prev, createdProduct]);
+                  const emptyIdx = lines.findIndex((l) => !l.productId);
+                  const newLine: PoLineDraft = {
+                    productId: createdProduct.id,
+                    quantity: "1",
+                    unitPrice:
+                      createdProduct.currentPrice?.sellingPrice ??
+                      String(fallbackPrice),
+                    discountType: "none",
+                    discountValue: "0",
+                    taxRateId:
+                      createdProduct.defaultTaxRateId ?? defaultTaxRateId ?? "",
+                    descriptionOverride: "",
+                    notes: "",
+                  };
+                  if (emptyIdx >= 0) {
+                    setLines((prev) =>
+                      prev.map((l, idx) => (idx === emptyIdx ? newLine : l)),
+                    );
+                  } else {
+                    setLines((prev) => [...prev, newLine]);
+                  }
+                  setQuickProductOpen(false);
+                }}
+              />
+            ) : null}
 
             {lines.map((line, idx) => {
               const lineTotals = preview.totals?.lines[idx];
