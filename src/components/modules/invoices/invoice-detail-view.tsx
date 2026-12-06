@@ -3,7 +3,9 @@
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   Edit3,
   FileMinus2,
@@ -45,9 +47,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatCurrency } from "@/lib/decimal/money";
 import type { ActionResult } from "@/lib/errors/action-result";
 import type {
   AdjustmentNoteRecord,
+  BankAccountInfo,
   InvoiceDetailData,
   InvoiceStatus,
 } from "@/types/domain";
@@ -57,6 +61,8 @@ export function InvoiceDetailView({
   sjs,
   basts,
   billingDocs = [],
+  companyName = "",
+  bankAccounts = [],
   requireDeliveryBeforeInvoice,
   allowOverInvoiceWithOverride,
   canManageInvoices,
@@ -70,6 +76,8 @@ export function InvoiceDetailView({
   sjs: EligibleRefDoc[];
   basts: EligibleRefDoc[];
   billingDocs?: { id: string; documentType: string; fileName: string }[];
+  companyName?: string;
+  bankAccounts?: BankAccountInfo[];
   requireDeliveryBeforeInvoice: boolean;
   allowOverInvoiceWithOverride: boolean;
   canManageInvoices: boolean;
@@ -123,6 +131,7 @@ export function InvoiceDetailView({
     (invoice.status === "draft" ? canManageInvoices : canCancelFinal);
 
   const [editing, setEditing] = useState(false);
+  const [copiedBillingMsg, setCopiedBillingMsg] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [adjMode, setAdjMode] = useState<"none" | "credit_note" | "debit_note">(
@@ -245,6 +254,41 @@ export function InvoiceDetailView({
   const allAdjustments = [...creditNotes, ...debitNotes].sort((a, b) =>
     b.issueDate.localeCompare(a.issueDate),
   );
+
+  async function handleCopyBillingMessage() {
+    const bankSection =
+      bankAccounts.length > 0
+        ? [
+            "Pembayaran dapat ditransfer ke rekening:",
+            ...bankAccounts.map(
+              (b) => `- ${b.bankName} ${b.accountNumber} a/n ${b.accountHolder}`,
+            ),
+            "",
+          ]
+        : [];
+    const lines = [
+      `Yth. Tim Finance / AP ${invoice.customerName},`,
+      "",
+      "Berikut kami sampaikan berkas penagihan untuk transaksi berikut:",
+      `- No. Invoice: ${invoice.invoiceNumber}`,
+      `- No. PO Customer: ${invoice.externalPoNumber ?? invoice.poNumber}`,
+      `- No. Surat Jalan: ${invoice.sjNumber ?? "-"}`,
+      `- No. Faktur Pajak: ${activeTaxInvoices[0]?.taxInvoiceNumber ?? "-"}`,
+      `- Total Tagihan: ${formatCurrency(invoice.netInvoiceTotal, invoice.currency)}`,
+      `- Jatuh Tempo: ${invoice.dueDate}`,
+      "",
+      ...bankSection,
+      "Mohon konfirmasi apabila berkas penagihan telah diterima. Terima kasih.",
+      ...(companyName ? ["", "Hormat kami,", companyName] : []),
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopiedBillingMsg(true);
+      setTimeout(() => setCopiedBillingMsg(false), 2000);
+    } catch {
+      // Clipboard API unavailable in non-secure context; silently ignore
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -804,9 +848,29 @@ export function InvoiceDetailView({
                 Invoice, dan Faktur Pajak.
               </CardDescription>
             </div>
-            <Badge variant={readyCount === 4 ? "success" : "secondary"}>
-              {readyCount}/4 Lengkap
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCopyBillingMessage}
+              >
+                {copiedBillingMsg ? (
+                  <>
+                    <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
+                    Tersalin!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="mr-1.5 h-3.5 w-3.5" />
+                    Salin Pesan Penagihan
+                  </>
+                )}
+              </Button>
+              <Badge variant={readyCount === 4 ? "success" : "secondary"}>
+                {readyCount}/4 Lengkap
+              </Badge>
+            </div>
           </div>
         </CardHeader>
         <CardContent>

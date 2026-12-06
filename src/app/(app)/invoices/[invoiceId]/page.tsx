@@ -98,6 +98,8 @@ export default async function InvoiceDetailPage({
         documentType: d.document_type,
         fileName: d.file_name,
       }))}
+      companyName={session.company.legalName ?? session.company.name}
+      bankAccounts={session.company.bankAccounts}
       requireDeliveryBeforeInvoice={
         settingsRes.data?.require_delivery_before_invoice ?? true
       }
