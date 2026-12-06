@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth/session";
 import { type ActionResult, toActionError } from "@/lib/errors/action-result";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { ProductCatalogItem } from "@/types/domain";
 import {
   createProduct,
   createProductCategory,
@@ -43,16 +44,17 @@ export async function updateProductCategoryAction(
 
 export async function createProductAction(
   payload: unknown,
-): Promise<ActionResult<{ id: string }>> {
+): Promise<ActionResult<{ id: string; product: ProductCatalogItem }>> {
   try {
     const session = await requireAuth();
     const supabase = await createSupabaseServerClient();
     const created = await createProduct(supabase, session, payload);
     revalidatePath("/products");
+    revalidatePath("/quotations");
     return {
       ok: true,
       message: `Product '${created.name}' (${created.sku}) created.`,
-      data: { id: created.id },
+      data: { id: created.id, product: created },
     };
   } catch (err) {
     return toActionError(err);

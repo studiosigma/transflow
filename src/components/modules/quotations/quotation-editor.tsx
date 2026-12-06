@@ -2,6 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
+import { createProductAction } from "@/actions/product.actions";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -71,10 +72,14 @@ export function QuotationEditor({
   onSuccess,
   onCancel,
 }: QuotationEditorProps) {
+  const [catalogProducts, setCatalogProducts] =
+    useState<ProductCatalogItem[]>(products);
   const activeCustomers = customers.filter(
     (c) => !c.archivedAt || c.id === initialDetail?.quotation.customerId,
   );
-  const activeProducts = products.filter((p) => p.isActive && !p.archivedAt);
+  const activeProducts = catalogProducts.filter(
+    (p) => p.isActive && !p.archivedAt,
+  );
   const activeTaxRates = taxRates.filter((t) => t.isActive);
 
   const firstCustomer = activeCustomers[0];
@@ -162,6 +167,17 @@ export function QuotationEditor({
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [quickProductOpen, setQuickProductOpen] = useState(false);
+  const [quickProductSaving, setQuickProductSaving] = useState(false);
+  const [quickProductError, setQuickProductError] = useState<string | null>(
+    null,
+  );
+  const [qpSku, setQpSku] = useState("");
+  const [qpName, setQpName] = useState("");
+  const [qpItemType, setQpItemType] = useState<"goods" | "service">("goods");
+  const [qpUnit, setQpUnit] = useState("unit");
+  const [qpSellingPrice, setQpSellingPrice] = useState("0");
+  const [qpCostPrice, setQpCostPrice] = useState("0");
 
   const customerContacts = useMemo(
     () =>
@@ -245,6 +261,62 @@ export function QuotationEditor({
     headerDiscountValue,
     taxCalculationMode,
   ]);
+
+  async function handleQuickCreateProduct() {
+    setQuickProductError(null);
+    if (!qpSku.trim() || !qpName.trim()) {
+      setQuickProductError("SKU dan Nama Produk/Jasa wajib diisi.");
+      return;
+    }
+    setQuickProductSaving(true);
+    try {
+      const res = await createProductAction({
+        sku: qpSku.trim().toUpperCase(),
+        name: qpName.trim(),
+        itemType: qpItemType,
+        unit: qpUnit.trim() || "unit",
+        taxCategory: "taxable",
+        defaultTaxRateId: defaultTaxRateId || null,
+        currency,
+        costPrice: Number(qpCostPrice) || 0,
+        sellingPrice: Number(qpSellingPrice) || 0,
+        isActive: true,
+      });
+      if (!res.ok || !res.data?.product) {
+        setQuickProductError(res.error ?? "Gagal menambahkan produk.");
+        return;
+      }
+      const createdProduct = res.data.product;
+      setCatalogProducts((prev) => [...prev, createdProduct]);
+      const emptyIdx = lines.findIndex((l) => !l.productId);
+      const newLine: LineDraft = {
+        productId: createdProduct.id,
+        quantity: "1",
+        unitPrice:
+          createdProduct.currentPrice?.sellingPrice ??
+          String(Number(qpSellingPrice) || 0),
+        discountType: "none",
+        discountValue: "0",
+        taxRateId: createdProduct.defaultTaxRateId ?? defaultTaxRateId ?? "",
+        descriptionOverride: "",
+        notes: "",
+      };
+      if (emptyIdx >= 0) {
+        setLines((prev) =>
+          prev.map((l, idx) => (idx === emptyIdx ? newLine : l)),
+        );
+      } else {
+        setLines((prev) => [...prev, newLine]);
+      }
+      setQpSku("");
+      setQpName("");
+      setQpSellingPrice("0");
+      setQpCostPrice("0");
+      setQuickProductOpen(false);
+    } finally {
+      setQuickProductSaving(false);
+    }
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -408,22 +480,142 @@ export function QuotationEditor({
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-semibold text-slate-900">
                 Line Items ({lines.length})
               </h4>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setLines((prev) => [...prev, makeBlankLine("")])
-                }
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Item
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setQuickProductError(null);
+                    setQuickProductOpen((v) => !v);
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Tambah Produk Baru
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setLines((prev) => [...prev, makeBlankLine("")])
+                  }
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Item
+                </Button>
+              </div>
             </div>
+
+            {quickProductOpen ? (
+              <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-3 space-y-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-slate-900">
+                    Tambah Produk / Jasa Baru ke Katalog
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setQuickProductOpen(false)}
+                    className="text-slate-500 hover:text-slate-800"
+                  >
+                    Tutup
+                  </button>
+                </div>
+                {quickProductError ? (
+                  <Alert variant="destructive" className="py-2 text-xs">
+                    {quickProductError}
+                  </Alert>
+                ) : null}
+                <div className="grid gap-2.5 sm:grid-cols-6">
+                  <div className="space-y-1 sm:col-span-2">
+                    <Label className="text-xs">SKU *</Label>
+                    <Input
+                      value={qpSku}
+                      onChange={(e) => setQpSku(e.target.value)}
+                      placeholder="mis. SVC-IT-001"
+                      className="h-8 bg-white font-mono text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1 sm:col-span-4">
+                    <Label className="text-xs">Nama Produk / Jasa *</Label>
+                    <Input
+                      value={qpName}
+                      onChange={(e) => setQpName(e.target.value)}
+                      placeholder="mis. Jasa Maintenance Server / Kabel UTP Cat6"
+                      className="h-8 bg-white text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1 sm:col-span-2">
+                    <Label className="text-xs">Tipe</Label>
+                    <Select
+                      value={qpItemType}
+                      onChange={(e) =>
+                        setQpItemType(e.target.value as "goods" | "service")
+                      }
+                      className="h-8 bg-white text-xs"
+                    >
+                      <option value="goods">Barang (Goods)</option>
+                      <option value="service">Jasa (Service)</option>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Satuan</Label>
+                    <Input
+                      value={qpUnit}
+                      onChange={(e) => setQpUnit(e.target.value)}
+                      placeholder="unit / pcs / paket"
+                      className="h-8 bg-white text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1 sm:col-span-2">
+                    <Label className="text-xs">Harga Jual ({currency}) *</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={qpSellingPrice}
+                      onChange={(e) => setQpSellingPrice(e.target.value)}
+                      className="h-8 bg-white font-mono text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Modal (HPP)</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={qpCostPrice}
+                      onChange={(e) => setQpCostPrice(e.target.value)}
+                      className="h-8 bg-white font-mono text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setQuickProductOpen(false)}
+                  >
+                    Batal
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={quickProductSaving}
+                    onClick={handleQuickCreateProduct}
+                  >
+                    {quickProductSaving
+                      ? "Menyimpan..."
+                      : "Simpan & Pilih ke Baris"}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
 
             <div className="space-y-3">
               {lines.map((line, idx) => {
