@@ -585,15 +585,24 @@ function makePhase10Mock(options: {
           }),
           update: (payload: Record<string, unknown>) => ({
             eq: (_c1: string, idVal: string) => ({
-              eq: async () => {
+              eq: () => {
                 const idx = proformas.findIndex((p) => p.id === idVal);
+                let updated: MockProformaRow | null = null;
                 if (idx !== -1) {
-                  proformas[idx] = {
+                  updated = {
                     ...proformas[idx]!,
                     ...payload,
                   } as MockProformaRow;
+                  proformas[idx] = updated;
                 }
-                return { error: null };
+                return {
+                  then: (
+                    resolve: (val: { error: null }) => void,
+                  ) => resolve({ error: null }),
+                  select: () => ({
+                    single: async () => ({ data: updated, error: null }),
+                  }),
+                };
               },
             }),
           }),
@@ -686,6 +695,26 @@ function makePhase10Mock(options: {
                 store.push(row);
                 return { data: row, error: null };
               },
+            }),
+          }),
+          update: (payload: Record<string, unknown>) => ({
+            eq: (_c1: string, idVal: string) => ({
+              eq: () => ({
+                select: () => ({
+                  single: async () => {
+                    const idx = store.findIndex((r) => r.id === idVal);
+                    if (idx === -1) {
+                      return { data: null, error: { message: "Not found" } };
+                    }
+                    const updated = {
+                      ...store[idx]!,
+                      ...payload,
+                    } as MockAdjRow;
+                    store[idx] = updated;
+                    return { data: updated, error: null };
+                  },
+                }),
+              }),
             }),
           }),
         };

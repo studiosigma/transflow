@@ -891,16 +891,13 @@ export async function createDeliveryOrder(
       vehicle_number: input.vehicleNumber,
       expedition_name: input.expeditionName,
       tracking_number: input.trackingNumber,
-      status: input.initialStatus,
+      status: "draft",
       is_override: effectiveOverride,
       override_reason: effectiveOverride ? input.overrideReason : null,
       override_approved_by: effectiveOverride ? session.user.id : null,
       override_approved_at: effectiveOverride ? nowIso : null,
-      dispatched_at:
-        input.initialStatus === "prepared" || input.initialStatus === "delivered"
-          ? nowIso
-          : null,
-      delivered_at: input.initialStatus === "delivered" ? nowIso : null,
+      dispatched_at: null,
+      delivered_at: null,
       notes: input.notes,
       created_by: session.user.id,
       updated_by: session.user.id,
@@ -950,33 +947,62 @@ export async function createDeliveryOrder(
     );
   }
 
+  let finalHeader = createdHeader;
+  if (input.initialStatus !== "draft") {
+    const { data: finalized, error: finErr } = await supabase
+      .from("delivery_orders")
+      .update({
+        status: input.initialStatus,
+        dispatched_at:
+          input.initialStatus === "prepared" ||
+          input.initialStatus === "delivered"
+            ? nowIso
+            : null,
+        delivered_at: input.initialStatus === "delivered" ? nowIso : null,
+        updated_by: session.user.id,
+      })
+      .eq("id", createdHeader.id)
+      .eq("company_id", session.company.id)
+      .select("*")
+      .single<RawDoRow>();
+
+    if (finErr || !finalized) {
+      throw new DomainError(
+        `Surat Jalan items saved, but failed to finalize status: ${finErr?.message ?? "unknown"}`,
+        "DELIVERY_FINALIZE_FAILED",
+        500,
+      );
+    }
+    finalHeader = finalized;
+  }
+
   await recordAuditLog(supabase, session, {
     entityType: "delivery_order",
-    entityId: createdHeader.id,
-    entityNumber: createdHeader.sj_number,
+    entityId: finalHeader.id,
+    entityNumber: finalHeader.sj_number,
     purchaseOrderId: po.id,
     action: effectiveOverride ? "delivery.created_with_override" : "delivery.created",
     newValues: {
-      sjNumber: createdHeader.sj_number,
-      status: createdHeader.status,
+      sjNumber: finalHeader.sj_number,
+      status: finalHeader.status,
       isOverride: effectiveOverride,
       itemCount: input.items.length,
     },
     reason: effectiveOverride ? input.overrideReason : null,
   });
 
-  if (DELIVERED_STATUSES.has(createdHeader.status)) {
+  if (DELIVERED_STATUSES.has(finalHeader.status)) {
     await syncParentPoAndSoStatusAfterDelivery(
       supabase,
       session,
       po,
       input.salesOrderId,
-      createdHeader.sj_number,
+      finalHeader.sj_number,
     );
   }
 
   return mapDoRow(
-    createdHeader,
+    finalHeader,
     new Map([[po.id, { po_number: po.po_number, external_po_number: po.external_po_number }]]),
     linkedSoNumber && input.salesOrderId
       ? new Map([[input.salesOrderId, linkedSoNumber]])

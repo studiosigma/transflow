@@ -536,7 +536,7 @@ export async function createProformaInvoice(
       tax_base: totals.taxBase,
       tax_total: totals.taxTotal,
       grand_total: totals.grandTotal,
-      status: input.initialStatus,
+      status: "draft",
       notes: input.notes,
       created_by: session.user.id,
       updated_by: session.user.id,
@@ -597,21 +597,44 @@ export async function createProformaInvoice(
     );
   }
 
+  let finalProforma = created;
+  if (input.initialStatus !== "draft") {
+    const { data: finalized, error: finErr } = await supabase
+      .from("proforma_invoices")
+      .update({
+        status: input.initialStatus,
+        updated_by: session.user.id,
+      })
+      .eq("id", created.id)
+      .eq("company_id", session.company.id)
+      .select("*")
+      .single<RawProformaRow>();
+
+    if (finErr || !finalized) {
+      throw new DomainError(
+        `Proforma items saved, but failed to finalize status: ${finErr?.message ?? "unknown"}`,
+        "PROFORMA_FINALIZE_FAILED",
+        500,
+      );
+    }
+    finalProforma = finalized;
+  }
+
   await recordAuditLog(supabase, session, {
     entityType: "proforma_invoice",
-    entityId: created.id,
-    entityNumber: created.proforma_number,
+    entityId: finalProforma.id,
+    entityNumber: finalProforma.proforma_number,
     purchaseOrderId: po.id,
     action: "proforma.created",
     newValues: {
-      proformaNumber: created.proforma_number,
-      status: created.status,
-      grandTotal: created.grand_total,
+      proformaNumber: finalProforma.proforma_number,
+      status: finalProforma.status,
+      grandTotal: finalProforma.grand_total,
     },
   });
 
   return mapProformaRow(
-    created,
+    finalProforma,
     new Map([[po.id, po]]),
     new Map(),
     new Map(),

@@ -293,8 +293,8 @@ async function createAdjustmentNoteInternal(
       tax_base: totals.taxBase,
       tax_total: totals.taxTotal,
       grand_total: totals.grandTotal,
-      status: input.initialStatus,
-      applied_at: input.initialStatus === "applied" ? nowIso : null,
+      status: "draft",
+      applied_at: null,
       notes: input.notes,
       created_by: session.user.id,
     })
@@ -341,9 +341,32 @@ async function createAdjustmentNoteInternal(
     );
   }
 
+  let finalHeader = createdHeader;
+  if (input.initialStatus !== "draft") {
+    const { data: finalized, error: finErr } = await supabase
+      .from(headerTable)
+      .update({
+        status: input.initialStatus,
+        applied_at: input.initialStatus === "applied" ? nowIso : null,
+      })
+      .eq("id", createdHeader.id)
+      .eq("company_id", session.company.id)
+      .select("*")
+      .single<RawAdjustmentRow>();
+
+    if (finErr || !finalized) {
+      throw new DomainError(
+        `${seqType} items saved, but failed to finalize status: ${finErr?.message ?? "unknown"}`,
+        "ADJUSTMENT_FINALIZE_FAILED",
+        500,
+      );
+    }
+    finalHeader = finalized;
+  }
+
   await recordAuditLog(supabase, session, {
     entityType: noteType,
-    entityId: createdHeader.id,
+    entityId: finalHeader.id,
     entityNumber: noteNumber,
     purchaseOrderId: invoice.purchase_order_id,
     action: `${noteType}.created`,
@@ -351,15 +374,15 @@ async function createAdjustmentNoteInternal(
       noteNumber,
       invoiceId: invoice.id,
       invoiceNumber: invoice.invoice_number,
-      status: createdHeader.status,
-      grandTotal: createdHeader.grand_total,
+      status: finalHeader.status,
+      grandTotal: finalHeader.grand_total,
     },
     reason: input.reason,
   });
 
   return mapAdjustmentRow(
     noteType,
-    createdHeader,
+    finalHeader,
     new Map(),
     new Map([[invoice.id, invoice.invoice_number]]),
     new Map(),

@@ -1071,7 +1071,7 @@ export async function createBast(
       receiver_phone: input.receiverPhone,
       issuer_name: input.issuerName ?? session.user.fullName,
       issuer_position: input.issuerPosition,
-      status: input.initialStatus,
+      status: "draft",
       notes: input.notes,
       created_by: session.user.id,
       updated_by: session.user.id,
@@ -1117,23 +1117,46 @@ export async function createBast(
     );
   }
 
+  let finalHeader = createdHeader;
+  if (input.initialStatus !== "draft") {
+    const { data: finalized, error: finErr } = await supabase
+      .from("bast")
+      .update({
+        status: input.initialStatus,
+        updated_by: session.user.id,
+      })
+      .eq("id", createdHeader.id)
+      .eq("company_id", session.company.id)
+      .select("*")
+      .single<RawBastRow>();
+
+    if (finErr || !finalized) {
+      throw new DomainError(
+        `BAST items saved, but failed to finalize status: ${finErr?.message ?? "unknown"}`,
+        "BAST_FINALIZE_FAILED",
+        500,
+      );
+    }
+    finalHeader = finalized;
+  }
+
   await recordAuditLog(supabase, session, {
     entityType: "bast",
-    entityId: createdHeader.id,
-    entityNumber: createdHeader.bast_number,
+    entityId: finalHeader.id,
+    entityNumber: finalHeader.bast_number,
     purchaseOrderId: poId,
     action: "bast.created",
     newValues: {
-      bastNumber: createdHeader.bast_number,
-      status: createdHeader.status,
+      bastNumber: finalHeader.bast_number,
+      status: finalHeader.status,
       deliveryOrderId,
-      receiverName: createdHeader.receiver_name,
+      receiverName: finalHeader.receiver_name,
       itemCount: normalizedLines.length,
     },
   });
 
   return mapBastRow(
-    createdHeader,
+    finalHeader,
     new Map([[poId, { po_number: poNumber, external_po_number: externalPoNumber }]]),
     soNumber && salesOrderId ? new Map([[salesOrderId, soNumber]]) : new Map(),
     sjNumber && deliveryOrderId ? new Map([[deliveryOrderId, sjNumber]]) : new Map(),
