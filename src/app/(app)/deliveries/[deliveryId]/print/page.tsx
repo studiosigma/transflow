@@ -163,13 +163,13 @@ export default async function DeliveryPrintPage({
 
         <footer className="mt-10 grid grid-cols-3 gap-6 pt-4 text-center text-xs text-slate-600">
           <div>
-            <p className="font-medium text-slate-800">Disiapkan Oleh (Gudang)</p>
+            <p className="font-medium text-slate-800">Disiapkan Oleh</p>
             <div className="mt-14 border-t border-slate-300 pt-1">
               Nama &amp; Tanda Tangan
             </div>
           </div>
           <div>
-            <p className="font-medium text-slate-800">Dikirim Oleh (Pengemudi)</p>
+            <p className="font-medium text-slate-800">Dikirim Oleh</p>
             <div className="mt-14 border-t border-slate-300 pt-1">
               {sj.driverName ?? "Nama & Tanda Tangan"}
             </div>
