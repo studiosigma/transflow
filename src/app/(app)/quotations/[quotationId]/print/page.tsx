@@ -45,7 +45,7 @@ export default async function QuotationPrintPage({
     throw err;
   }
 
-  const { quotation, items, customerAddress, customerNpwp } = detail;
+  const { quotation, items, customerAddress } = detail;
   const company = session.company;
   const terbilang =
     quotation.currency === "IDR"
@@ -67,7 +67,7 @@ export default async function QuotationPrintPage({
 
       <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-8 text-slate-900 shadow-xs print:max-w-none print:rounded-none print:border-0 print:p-4 print:shadow-none">
         <header className="flex flex-col justify-between gap-4 border-b border-slate-300 pb-5 sm:flex-row">
-          <CompanyLetterhead company={company} showNpwp showContact />
+          <CompanyLetterhead company={company} showContact />
 
           <div className="text-left sm:text-right">
             <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">
@@ -94,9 +94,6 @@ export default async function QuotationPrintPage({
               {quotation.customerName}
             </p>
             <p className="text-slate-600">{customerAddress ?? "—"}</p>
-            {customerNpwp ? (
-              <p className="text-slate-600">NPWP: {customerNpwp}</p>
-            ) : null}
             {quotation.customerContactName ? (
               <p className="text-slate-600">
                 Up. {quotation.customerContactName}
@@ -226,19 +223,15 @@ export default async function QuotationPrintPage({
           </div>
         </section>
 
-        <footer className="mt-10 grid grid-cols-2 gap-8 text-center text-xs text-slate-600">
-          <div>
+        <footer className="mt-10 flex justify-end text-center text-xs text-slate-600">
+          <div className="w-56">
             <p>Hormat Kami,</p>
             <div className="h-16" />
             <p className="font-semibold text-slate-900">
-              {quotation.salesPersonName ?? company.name}
+              {quotation.salesPersonName ?? company.legalName ?? company.name}
             </p>
-          </div>
-          <div>
-            <p>Disetujui Oleh,</p>
-            <div className="h-16" />
-            <p className="font-semibold text-slate-900">
-              {quotation.customerName}
+            <p className="text-[11px] text-slate-500">
+              {company.legalName ?? company.name}
             </p>
           </div>
         </footer>

@@ -52,7 +52,6 @@ export default async function InvoicePrintPage({
     items,
     customerAddress,
     customerBillingAddress,
-    customerNpwp,
   } = detail;
   const company = session.company;
   const terbilang =
@@ -77,7 +76,7 @@ export default async function InvoicePrintPage({
 
       <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-8 text-slate-900 shadow-xs print:max-w-none print:rounded-none print:border-0 print:p-4 print:shadow-none">
         <header className="flex flex-col justify-between gap-4 border-b border-slate-300 pb-5 sm:flex-row">
-          <CompanyLetterhead company={company} showNpwp showContact />
+          <CompanyLetterhead company={company} showContact />
 
           <div className="text-left sm:text-right">
             <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">
@@ -106,9 +105,6 @@ export default async function InvoicePrintPage({
             <p className="mt-1 whitespace-pre-line text-slate-600">
               {customerBillingAddress ?? customerAddress ?? "—"}
             </p>
-            {customerNpwp ? (
-              <p className="mt-1 text-slate-600">NPWP: {customerNpwp}</p>
-            ) : null}
           </div>
 
           <div className="space-y-1 sm:text-right">
