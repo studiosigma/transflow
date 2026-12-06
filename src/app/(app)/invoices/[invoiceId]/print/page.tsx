@@ -238,6 +238,16 @@ export default async function InvoicePrintPage({
                 {formatCurrency(invoice.grandTotal, invoice.currency)}
               </span>
             </div>
+            {Number(invoice.pph23Amount ?? 0) > 0 ? (
+              <div className="flex justify-between text-slate-700">
+                <span>
+                  Potongan PPh 23 ({Number(invoice.pph23RatePercent ?? 2)}%)
+                </span>
+                <span className="font-mono">
+                  - {formatCurrency(invoice.pph23Amount ?? "0", invoice.currency)}
+                </span>
+              </div>
+            ) : null}
             {Number(invoice.creditNoteTotal) > 0 ? (
               <div className="flex justify-between text-amber-700">
                 <span>Nota Kredit (-)</span>

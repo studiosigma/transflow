@@ -1028,6 +1028,8 @@ export interface InvoiceRecord {
   taxBase: string;
   taxTotal: string;
   grandTotal: string;
+  pph23RatePercent?: string;
+  pph23Amount?: string;
   status: InvoiceStatus;
   effectiveStatus: InvoiceStatus;
   creditNoteTotal: string;

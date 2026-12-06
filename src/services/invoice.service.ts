@@ -462,6 +462,8 @@ interface RawInvoiceRow {
   tax_base: string | number;
   tax_total: string | number;
   grand_total: string | number;
+  pph23_rate_percent?: string | number | null;
+  pph23_amount?: string | number | null;
   status: InvoiceStatus;
   is_override: boolean;
   override_reason: string | null;
@@ -613,6 +615,11 @@ function mapInvoiceRow(
     taxBase: roundMoney(row.tax_base, "tax_base").toFixed(2),
     taxTotal: roundMoney(row.tax_total, "tax_total").toFixed(2),
     grandTotal: roundMoney(row.grand_total, "grand_total").toFixed(2),
+    pph23RatePercent: roundMoney(
+      row.pph23_rate_percent ?? 0,
+      "pph23_rate_percent",
+    ).toFixed(2),
+    pph23Amount: roundMoney(row.pph23_amount ?? 0, "pph23_amount").toFixed(2),
     status: row.status,
     effectiveStatus: fin.effectiveStatus,
     creditNoteTotal: fin.creditNoteTotal,
@@ -1542,6 +1549,37 @@ async function buildValidatedInvoiceLinesAndTotals(
   };
 }
 
+/**
+ * Computes PPh 23 withholding rate and amount (cannot exceed grandTotal).
+ */
+export function computeInvoicePph23(
+  taxBase: string,
+  grandTotal: string,
+  ratePercent: number,
+  explicitAmount?: number | null,
+): { pph23RatePercent: string; pph23Amount: string } {
+  const hasExplicit = explicitAmount !== undefined && explicitAmount !== null;
+  if (ratePercent <= 0 && (!hasExplicit || explicitAmount <= 0)) {
+    return { pph23RatePercent: "0.00", pph23Amount: "0.00" };
+  }
+  const effectiveRate = ratePercent > 0 ? ratePercent : 2;
+  const computedAmount = hasExplicit
+    ? roundMoney(explicitAmount, "pph23Amount")
+    : roundMoney(
+        toDecimal(taxBase, "taxBase").mul(effectiveRate).div(100),
+        "pph23Amount",
+      );
+  if (computedAmount.gt(toDecimal(grandTotal, "grandTotal"))) {
+    throw new ValidationError(
+      "Potongan PPh 23 cannot exceed Invoice Grand Total.",
+    );
+  }
+  return {
+    pph23RatePercent: roundMoney(effectiveRate, "pph23RatePercent").toFixed(2),
+    pph23Amount: computedAmount.toFixed(2),
+  };
+}
+
 export async function createInvoice(
   supabase: SupabaseClient,
   session: UserSessionContext,
@@ -1664,6 +1702,18 @@ export async function createInvoice(
       tax_base: computed.totals.taxBase,
       tax_total: computed.totals.taxTotal,
       grand_total: computed.totals.grandTotal,
+      ...(() => {
+        const pph = computeInvoicePph23(
+          computed.totals.taxBase,
+          computed.totals.grandTotal,
+          input.pph23RatePercent ?? 0,
+          input.pph23Amount,
+        );
+        return {
+          pph23_rate_percent: pph.pph23RatePercent,
+          pph23_amount: pph.pph23Amount,
+        };
+      })(),
       status: input.initialStatus,
       is_override: isEffectiveOverride,
       override_reason: isEffectiveOverride ? input.overrideReason : null,
@@ -1843,6 +1893,18 @@ export async function updateInvoiceDraft(
       tax_base: computed.totals.taxBase,
       tax_total: computed.totals.taxTotal,
       grand_total: computed.totals.grandTotal,
+      ...(() => {
+        const pph = computeInvoicePph23(
+          computed.totals.taxBase,
+          computed.totals.grandTotal,
+          input.pph23RatePercent ?? 0,
+          input.pph23Amount,
+        );
+        return {
+          pph23_rate_percent: pph.pph23RatePercent,
+          pph23_amount: pph.pph23Amount,
+        };
+      })(),
       status: input.initialStatus,
       is_override: isOverride,
       override_reason: isOverride ? input.overrideReason : null,
@@ -2129,6 +2191,11 @@ export async function reissueCancelledInvoice(
     paymentTermsDays: oldInv.payment_terms_days,
     headerDiscountType: oldInv.discount_type,
     headerDiscountValue: Number(oldInv.discount_value),
+    pph23RatePercent: Number(oldInv.pph23_rate_percent ?? 0),
+    pph23Amount:
+      Number(oldInv.pph23_rate_percent ?? 0) > 0
+        ? Number(oldInv.pph23_amount ?? 0)
+        : null,
     initialStatus: "draft",
     isOverride: oldInv.is_override,
     overrideReason: oldInv.is_override

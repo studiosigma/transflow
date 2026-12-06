@@ -183,6 +183,15 @@ export function InvoiceBuilder({
   const [isOverride, setIsOverride] = useState(
     existingDraft?.invoice.isOverride ?? false,
   );
+  const [applyPph23, setApplyPph23] = useState(
+    Number(existingDraft?.invoice.pph23RatePercent ?? 0) > 0,
+  );
+  const [customPph23Amount, setCustomPph23Amount] = useState(
+    Number(existingDraft?.invoice.pph23RatePercent ?? 0) > 0 &&
+      existingDraft?.invoice.pph23Amount
+      ? existingDraft.invoice.pph23Amount
+      : "",
+  );
   const [overrideReason, setOverrideReason] = useState(
     existingDraft?.invoice.overrideReason ?? "",
   );
@@ -292,6 +301,11 @@ export function InvoiceBuilder({
       paymentTermsLabel:
         paymentTermsDays === 0 ? "Cash / COD" : `NET ${paymentTermsDays}`,
       initialStatus,
+      pph23RatePercent: applyPph23 ? 2 : 0,
+      pph23Amount:
+        applyPph23 && customPph23Amount.trim() !== ""
+          ? Number(customPph23Amount)
+          : null,
       isOverride: needsOverride ? isOverride : false,
       overrideReason: needsOverride && isOverride ? overrideReason : null,
       notes: notes.trim() || null,
@@ -636,6 +650,39 @@ export function InvoiceBuilder({
                 )}
               </div>
             ) : null}
+
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs">
+              <label className="flex items-center gap-2 font-medium text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={applyPph23}
+                  onChange={(e) => setApplyPph23(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300"
+                />
+                Kenakan Potongan PPh Pasal 23 (2% — Jasa / Service IT)
+              </label>
+              {applyPph23 ? (
+                <div className="grid gap-1.5 pl-6 sm:max-w-sm">
+                  <Label htmlFor="inv-pph23-amount" className="text-xs">
+                    Nominal Potongan PPh 23 (Opsional)
+                  </Label>
+                  <Input
+                    id="inv-pph23-amount"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={customPph23Amount}
+                    onChange={(e) => setCustomPph23Amount(e.target.value)}
+                    placeholder="Kosongkan untuk otomatis 2% × DPP"
+                    className="h-8 bg-white font-mono text-xs"
+                  />
+                  <p className="text-[11px] text-slate-500">
+                    Jika 1 invoice berisi Barang + Jasa, isi manual 2% dari
+                    nilai jasanya saja.
+                  </p>
+                </div>
+              ) : null}
+            </div>
 
             {needsOverride ? (
               <div className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">

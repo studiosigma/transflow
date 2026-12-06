@@ -131,6 +131,8 @@ export const invoiceCreateSchema = z
     paymentTermsDays: z.coerce.number().int().min(0).max(365).optional(),
     headerDiscountType: z.enum(DISCOUNT_TYPES).optional(),
     headerDiscountValue: z.coerce.number().min(0).optional(),
+    pph23RatePercent: z.coerce.number().min(0).max(100).default(0),
+    pph23Amount: z.coerce.number().min(0).optional().nullable(),
     initialStatus: z.enum(["draft", "issued"]).default("draft"),
     isOverride: z.boolean().default(false),
     overrideReason: optionalTextSchema(500),

@@ -13,6 +13,7 @@ import {
   createDebitNote,
 } from "@/services/adjustment-note.service";
 import {
+  computeInvoicePph23,
   createInvoice,
   getInvoiceDetail,
   reissueCancelledInvoice,
@@ -1076,5 +1077,28 @@ describe("Phase 10 — Proforma, Invoice Validation, Immutability, CN/DN & Misma
         ],
       }),
     ).rejects.toThrowError(/cannot reduce Net Invoice Total below zero/);
+  });
+
+  it("computes PPh 23 (2%) from DPP or explicit service amount and guards against exceeding grand total", () => {
+    expect(computeInvoicePph23("10000000.00", "11100000.00", 0)).toEqual({
+      pph23RatePercent: "0.00",
+      pph23Amount: "0.00",
+    });
+
+    expect(computeInvoicePph23("10000000.00", "11100000.00", 2)).toEqual({
+      pph23RatePercent: "2.00",
+      pph23Amount: "200000.00",
+    });
+
+    expect(
+      computeInvoicePph23("10000000.00", "11100000.00", 2, 120000),
+    ).toEqual({
+      pph23RatePercent: "2.00",
+      pph23Amount: "120000.00",
+    });
+
+    expect(() =>
+      computeInvoicePph23("10000000.00", "11100000.00", 2, 12_000_000),
+    ).toThrowError(ValidationError);
   });
 });

@@ -266,6 +266,12 @@ export function InvoiceDetailView({
             "",
           ]
         : [];
+    const pph23Line =
+      Number(invoice.pph23Amount ?? 0) > 0
+        ? [
+            `- Potongan PPh 23 (${Number(invoice.pph23RatePercent ?? 2)}%): - ${formatCurrency(invoice.pph23Amount ?? "0", invoice.currency)}`,
+          ]
+        : [];
     const lines = [
       `Yth. Tim Finance / AP ${invoice.customerName},`,
       "",
@@ -274,7 +280,9 @@ export function InvoiceDetailView({
       `- No. PO Customer: ${invoice.externalPoNumber ?? invoice.poNumber}`,
       `- No. Surat Jalan: ${invoice.sjNumber ?? "-"}`,
       `- No. Faktur Pajak: ${activeTaxInvoices[0]?.taxInvoiceNumber ?? "-"}`,
-      `- Total Tagihan: ${formatCurrency(invoice.netInvoiceTotal, invoice.currency)}`,
+      `- Total Tagihan (DPP + PPN): ${formatCurrency(invoice.grandTotal, invoice.currency)}`,
+      ...pph23Line,
+      `- Total Bersih Dibayar: ${formatCurrency(invoice.netInvoiceTotal, invoice.currency)}`,
       `- Jatuh Tempo: ${invoice.dueDate}`,
       "",
       ...bankSection,
@@ -797,6 +805,20 @@ export function InvoiceDetailView({
                 currency={invoice.currency}
               />
             </div>
+            {Number(invoice.pph23Amount ?? 0) > 0 ? (
+              <div className="flex justify-between text-rose-700">
+                <span>
+                  Potongan PPh 23 ({Number(invoice.pph23RatePercent ?? 2)}%)
+                </span>
+                <span className="font-mono">
+                  -{" "}
+                  <MoneyDisplay
+                    amount={invoice.pph23Amount ?? "0"}
+                    currency={invoice.currency}
+                  />
+                </span>
+              </div>
+            ) : null}
             <div className="flex justify-between text-amber-700">
               <span>Credit Notes (-)</span>
               <MoneyDisplay
