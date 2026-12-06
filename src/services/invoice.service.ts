@@ -1714,13 +1714,13 @@ export async function createInvoice(
           pph23_amount: pph.pph23Amount,
         };
       })(),
-      status: input.initialStatus,
+      status: "draft",
       is_override: isEffectiveOverride,
       override_reason: isEffectiveOverride ? input.overrideReason : null,
       override_approved_by: isEffectiveOverride ? session.user.id : null,
       override_approved_at: isEffectiveOverride ? nowIso : null,
-      issued_at: input.initialStatus === "issued" ? nowIso : null,
-      issued_by: input.initialStatus === "issued" ? session.user.id : null,
+      issued_at: null,
+      issued_by: null,
       notes: input.notes,
       created_by: session.user.id,
       updated_by: session.user.id,
@@ -1752,6 +1752,31 @@ export async function createInvoice(
     );
   }
 
+  let finalHeader = createdHeader;
+  if (input.initialStatus === "issued") {
+    const { data: issuedHeader, error: issueErr } = await supabase
+      .from("invoices")
+      .update({
+        status: "issued",
+        issued_at: nowIso,
+        issued_by: session.user.id,
+        updated_by: session.user.id,
+      })
+      .eq("id", createdHeader.id)
+      .eq("company_id", session.company.id)
+      .select("*")
+      .single<RawInvoiceRow>();
+
+    if (issueErr || !issuedHeader) {
+      throw new DomainError(
+        `Invoice items saved, but failed to finalize Invoice status: ${issueErr?.message ?? "unknown"}`,
+        "INVOICE_ISSUE_FAILED",
+        500,
+      );
+    }
+    finalHeader = issuedHeader;
+  }
+
   const auditAction = computed.validation.priceOverridden
     ? "invoice.price_override"
     : isEffectiveOverride
@@ -1760,14 +1785,14 @@ export async function createInvoice(
 
   await recordAuditLog(supabase, session, {
     entityType: "invoice",
-    entityId: createdHeader.id,
-    entityNumber: createdHeader.invoice_number,
+    entityId: finalHeader.id,
+    entityNumber: finalHeader.invoice_number,
     purchaseOrderId: po.id,
     action: auditAction,
     newValues: {
-      invoiceNumber: createdHeader.invoice_number,
-      status: createdHeader.status,
-      grandTotal: createdHeader.grand_total,
+      invoiceNumber: finalHeader.invoice_number,
+      status: finalHeader.status,
+      grandTotal: finalHeader.grand_total,
       isOverride: isEffectiveOverride,
       qtyOverridden: computed.validation.qtyOverridden,
       priceOverridden: computed.validation.priceOverridden,
@@ -1775,7 +1800,7 @@ export async function createInvoice(
     reason: isEffectiveOverride ? input.overrideReason : null,
   });
 
-  return mapInvoiceRow(createdHeader, {
+  return mapInvoiceRow(finalHeader, {
     poMap: new Map([[po.id, po]]),
     soMap: new Map(),
     sjMap: new Map(),
