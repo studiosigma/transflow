@@ -363,9 +363,9 @@ export function PoEditor({
             </div>
 
             <div className="space-y-1.5">
-              <Label>External Customer PO #</Label>
+              <Label>Nomor PO Customer (Sesuai Dokumen PO)</Label>
               <Input
-                placeholder="e.g. PO/ABC/2026/088"
+                placeholder="mis. PO/ABC/XII/2026/088"
                 value={externalPoNumber}
                 onChange={(e) => setExternalPoNumber(e.target.value)}
               />

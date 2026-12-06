@@ -215,9 +215,9 @@ export function PurchaseOrdersList({
                     </Select>
                   </div>
                   <div className="space-y-1.5">
-                    <Label>External Customer PO #</Label>
+                    <Label>Nomor PO Customer (Sesuai Dokumen PO)</Label>
                     <Input
-                      placeholder="Customer physical PO number"
+                      placeholder="mis. PO/ABC/XII/2026/088"
                       value={convertForm.externalPoNumber}
                       onChange={(e) =>
                         setConvertForm({

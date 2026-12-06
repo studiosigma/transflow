@@ -99,9 +99,8 @@ export default async function BastPrintPage({
           <p>
             Berdasarkan Purchase Order{" "}
             <span className="font-mono font-semibold text-slate-900">
-              {bast.poNumber}
+              {bast.externalPoNumber ?? bast.poNumber}
             </span>
-            {bast.externalPoNumber ? ` (${bast.externalPoNumber})` : ""}
             {bast.sjNumber ? (
               <>
                 {" "}

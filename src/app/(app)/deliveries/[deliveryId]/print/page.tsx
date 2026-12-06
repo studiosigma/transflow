@@ -89,9 +89,8 @@ export default async function DeliveryPrintPage({
             <p className="mt-1 text-slate-700">
               PO Customer:{" "}
               <span className="font-mono font-semibold text-slate-900">
-                {sj.poNumber}
+                {sj.externalPoNumber ?? sj.poNumber}
               </span>
-              {sj.externalPoNumber ? ` (Ext: ${sj.externalPoNumber})` : ""}
             </p>
             {sj.soNumber ? (
               <p className="text-slate-700">

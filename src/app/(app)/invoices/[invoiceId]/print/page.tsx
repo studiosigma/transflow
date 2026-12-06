@@ -126,8 +126,9 @@ export default async function InvoicePrintPage({
             </p>
             <p>
               <span className="text-slate-500">Referensi PO:</span>{" "}
-              <span className="font-mono font-semibold">{invoice.poNumber}</span>
-              {invoice.externalPoNumber ? ` (${invoice.externalPoNumber})` : ""}
+              <span className="font-mono font-semibold">
+                {invoice.externalPoNumber ?? invoice.poNumber}
+              </span>
             </p>
             {invoice.sjNumber ? (
               <p>
