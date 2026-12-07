@@ -86,6 +86,8 @@ export const companyProfileSchema = z.object({
     .optional(),
   website: z.string().trim().max(160).nullable().optional(),
   defaultCurrency: z.string().trim().length(3).default("IDR"),
+  signatoryName: z.string().trim().max(120).nullable().optional(),
+  signatoryTitle: z.string().trim().max(120).nullable().optional(),
   bankAccounts: z.array(bankAccountSchema).default([]),
 });
 

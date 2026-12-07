@@ -91,6 +91,9 @@ interface RawCompanyRow {
   default_currency: string;
   bank_accounts: BankAccountInfo[] | null;
   logo_document_id: string | null;
+  signature_document_id: string | null;
+  signatory_name: string | null;
+  signatory_title: string | null;
   is_active: boolean;
 }
 
@@ -161,6 +164,9 @@ function mapCompanyRow(row: RawCompanyRow): CompanyProfile {
     defaultCurrency: row.default_currency,
     bankAccounts: Array.isArray(row.bank_accounts) ? row.bank_accounts : [],
     logoDocumentId: row.logo_document_id,
+    signatureDocumentId: row.signature_document_id,
+    signatoryName: row.signatory_name,
+    signatoryTitle: row.signatory_title,
     isActive: row.is_active,
   };
 }
@@ -436,6 +442,8 @@ export async function updateCompanyProfile(
       email: input.email || null,
       website: input.website || null,
       default_currency: input.defaultCurrency.toUpperCase(),
+      signatory_name: input.signatoryName || null,
+      signatory_title: input.signatoryTitle || null,
       bank_accounts: input.bankAccounts,
     })
     .eq("id", session.company.id)
@@ -473,17 +481,141 @@ export async function updateCompanyProfile(
   return updated;
 }
 
-const ALLOWED_LOGO_MIME_TYPES = new Set([
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
   "image/png",
   "image/jpeg",
   "image/webp",
 ]);
-const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024; // 5 MiB
+const MAX_COMPANY_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MiB
 
 export interface UploadCompanyLogoInput {
   fileName: string;
   mimeType: string;
   fileBytes: Uint8Array;
+}
+
+const COMPANY_IMAGE_CONFIG = {
+  logo: {
+    column: "logo_document_id",
+    referenceType: "company_logo",
+    notes: "Company letterhead logo",
+    label: "Logo",
+    auditUpdated: "company.logo_updated",
+    auditRemoved: "company.logo_removed",
+  },
+  signature: {
+    column: "signature_document_id",
+    referenceType: "company_signature",
+    notes: "Company digital signature",
+    label: "Digital signature",
+    auditUpdated: "company.signature_updated",
+    auditRemoved: "company.signature_removed",
+  },
+} as const;
+
+async function uploadCompanyImageAsset(
+  supabase: SupabaseClient,
+  adminStorageClient: SupabaseClient,
+  session: UserSessionContext,
+  kind: "logo" | "signature",
+  input: UploadCompanyLogoInput,
+): Promise<CompanyProfile> {
+  assertPermission(session, "system.manage_settings");
+  const cfg = COMPANY_IMAGE_CONFIG[kind];
+  if (input.fileBytes.byteLength <= 0) {
+    throw new ValidationError(`${cfg.label} file cannot be empty.`);
+  }
+  if (input.fileBytes.byteLength > MAX_COMPANY_IMAGE_BYTES) {
+    throw new ValidationError(
+      `${cfg.label} file exceeds maximum size of 5 MiB.`,
+    );
+  }
+  if (!ALLOWED_IMAGE_MIME_TYPES.has(input.mimeType)) {
+    throw new ValidationError(
+      `Unsupported ${kind} format '${input.mimeType}'. Allowed: PNG, JPG, WEBP.`,
+    );
+  }
+
+  const doc = await uploadDocumentRecord(supabase, adminStorageClient, session, {
+    documentType: "other",
+    referenceType: cfg.referenceType,
+    referenceId: session.company.id,
+    fileName: input.fileName,
+    mimeType: input.mimeType,
+    fileBytes: input.fileBytes,
+    notes: cfg.notes,
+  });
+
+  const { data, error } = await supabase
+    .from("companies")
+    .update({ [cfg.column]: doc.id })
+    .eq("id", session.company.id)
+    .select("*")
+    .single<RawCompanyRow>();
+
+  if (error || !data) {
+    throw new DomainError(
+      `Failed to link company ${kind}: ${error?.message ?? "unknown"}`,
+      "COMPANY_IMAGE_UPDATE_FAILED",
+      500,
+    );
+  }
+
+  const updated = mapCompanyRow(data);
+  const previousId =
+    kind === "logo"
+      ? (session.company.logoDocumentId ?? null)
+      : (session.company.signatureDocumentId ?? null);
+  await recordAuditLog(supabase, session, {
+    entityType: "company",
+    entityId: updated.id,
+    entityNumber: updated.code,
+    action: cfg.auditUpdated,
+    oldValues: { documentId: previousId },
+    newValues: { documentId: doc.id, fileName: doc.fileName },
+  });
+
+  return updated;
+}
+
+async function removeCompanyImageAsset(
+  supabase: SupabaseClient,
+  session: UserSessionContext,
+  kind: "logo" | "signature",
+): Promise<CompanyProfile> {
+  assertPermission(session, "system.manage_settings");
+  const cfg = COMPANY_IMAGE_CONFIG[kind];
+
+  const { data, error } = await supabase
+    .from("companies")
+    .update({ [cfg.column]: null })
+    .eq("id", session.company.id)
+    .select("*")
+    .single<RawCompanyRow>();
+
+  if (error || !data) {
+    throw new DomainError(
+      `Failed to remove company ${kind}: ${error?.message ?? "unknown"}`,
+      "COMPANY_IMAGE_REMOVE_FAILED",
+      500,
+    );
+  }
+
+  const updated = mapCompanyRow(data);
+  const previousId =
+    kind === "logo"
+      ? (session.company.logoDocumentId ?? null)
+      : (session.company.signatureDocumentId ?? null);
+  await recordAuditLog(supabase, session, {
+    entityType: "company",
+    entityId: updated.id,
+    entityNumber: updated.code,
+    action: cfg.auditRemoved,
+    oldValues: { documentId: previousId },
+    newValues: { documentId: null },
+  });
+
+  return updated;
 }
 
 export async function uploadCompanyLogo(
@@ -492,98 +624,42 @@ export async function uploadCompanyLogo(
   session: UserSessionContext,
   input: UploadCompanyLogoInput,
 ): Promise<CompanyProfile> {
-  assertPermission(session, "system.manage_settings");
-  if (input.fileBytes.byteLength <= 0) {
-    throw new ValidationError("Logo file cannot be empty.");
-  }
-  if (input.fileBytes.byteLength > MAX_LOGO_SIZE_BYTES) {
-    throw new ValidationError("Logo file exceeds maximum size of 5 MiB.");
-  }
-  if (!ALLOWED_LOGO_MIME_TYPES.has(input.mimeType)) {
-    throw new ValidationError(
-      `Unsupported logo format '${input.mimeType}'. Allowed: PNG, JPG, WEBP.`,
-    );
-  }
-
-  const doc = await uploadDocumentRecord(supabase, adminStorageClient, session, {
-    documentType: "other",
-    referenceType: "company_logo",
-    referenceId: session.company.id,
-    fileName: input.fileName,
-    mimeType: input.mimeType,
-    fileBytes: input.fileBytes,
-    notes: "Company letterhead logo",
-  });
-
-  const { data, error } = await supabase
-    .from("companies")
-    .update({ logo_document_id: doc.id })
-    .eq("id", session.company.id)
-    .select("*")
-    .single<RawCompanyRow>();
-
-  if (error || !data) {
-    throw new DomainError(
-      `Failed to link company logo: ${error?.message ?? "unknown"}`,
-      "COMPANY_LOGO_UPDATE_FAILED",
-      500,
-    );
-  }
-
-  const updated = mapCompanyRow(data);
-  await recordAuditLog(supabase, session, {
-    entityType: "company",
-    entityId: updated.id,
-    entityNumber: updated.code,
-    action: "company.logo_updated",
-    oldValues: {
-      logoDocumentId: session.company.logoDocumentId ?? null,
-    },
-    newValues: {
-      logoDocumentId: doc.id,
-      fileName: doc.fileName,
-    },
-  });
-
-  return updated;
+  return uploadCompanyImageAsset(
+    supabase,
+    adminStorageClient,
+    session,
+    "logo",
+    input,
+  );
 }
 
 export async function removeCompanyLogo(
   supabase: SupabaseClient,
   session: UserSessionContext,
 ): Promise<CompanyProfile> {
-  assertPermission(session, "system.manage_settings");
+  return removeCompanyImageAsset(supabase, session, "logo");
+}
 
-  const { data, error } = await supabase
-    .from("companies")
-    .update({ logo_document_id: null })
-    .eq("id", session.company.id)
-    .select("*")
-    .single<RawCompanyRow>();
+export async function uploadCompanySignature(
+  supabase: SupabaseClient,
+  adminStorageClient: SupabaseClient,
+  session: UserSessionContext,
+  input: UploadCompanyLogoInput,
+): Promise<CompanyProfile> {
+  return uploadCompanyImageAsset(
+    supabase,
+    adminStorageClient,
+    session,
+    "signature",
+    input,
+  );
+}
 
-  if (error || !data) {
-    throw new DomainError(
-      `Failed to remove company logo: ${error?.message ?? "unknown"}`,
-      "COMPANY_LOGO_REMOVE_FAILED",
-      500,
-    );
-  }
-
-  const updated = mapCompanyRow(data);
-  await recordAuditLog(supabase, session, {
-    entityType: "company",
-    entityId: updated.id,
-    entityNumber: updated.code,
-    action: "company.logo_removed",
-    oldValues: {
-      logoDocumentId: session.company.logoDocumentId ?? null,
-    },
-    newValues: {
-      logoDocumentId: null,
-    },
-  });
-
-  return updated;
+export async function removeCompanySignature(
+  supabase: SupabaseClient,
+  session: UserSessionContext,
+): Promise<CompanyProfile> {
+  return removeCompanyImageAsset(supabase, session, "signature");
 }
 
 export async function getCompanySettings(

@@ -162,6 +162,9 @@ export interface CompanyProfile {
   defaultCurrency: string;
   bankAccounts: BankAccountInfo[];
   logoDocumentId?: string | null;
+  signatureDocumentId?: string | null;
+  signatoryName?: string | null;
+  signatoryTitle?: string | null;
   isActive: boolean;
 }
 

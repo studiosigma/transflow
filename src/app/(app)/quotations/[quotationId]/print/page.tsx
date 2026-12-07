@@ -1,8 +1,7 @@
-import { ArrowLeft, ShieldAlert } from "lucide-react";
-import Link from "next/link";
+import { ShieldAlert } from "lucide-react";
 import { notFound } from "next/navigation";
+import { QuotationPrintWrapper } from "@/components/modules/quotations/quotation-print-wrapper";
 import { CompanyLetterhead } from "@/components/shared/company-letterhead";
-import { PrintButton } from "@/components/shared/print-button";
 import { Alert } from "@/components/ui/alert";
 import { requirePageSession } from "@/lib/auth/session";
 import {
@@ -53,18 +52,10 @@ export default async function QuotationPrintPage({
       : null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between print:hidden">
-        <Link
-          href={`/quotations/${quotation.id}`}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Quotation
-        </Link>
-        <PrintButton />
-      </div>
-
+    <QuotationPrintWrapper
+      backHref={`/quotations/${quotation.id}`}
+      hasSignature={Boolean(company.signatureDocumentId)}
+    >
       <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-8 text-slate-900 shadow-xs print:max-w-none print:rounded-none print:border-0 print:p-4 print:shadow-none">
         <header className="flex flex-col justify-between gap-4 border-b border-slate-300 pb-5 sm:flex-row">
           <CompanyLetterhead company={company} showContact />
@@ -226,16 +217,36 @@ export default async function QuotationPrintPage({
         <footer className="mt-10 flex justify-end text-center text-xs text-slate-600">
           <div className="w-56">
             <p>Hormat Kami,</p>
-            <div className="h-16" />
+            {company.signatureDocumentId ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/documents/${company.signatureDocumentId}/download?mode=preview`}
+                  alt="Tanda Tangan Digital"
+                  className="mx-auto my-2 hidden h-16 w-auto max-w-44 object-contain group-data-[show-sig=true]:block"
+                />
+                <div className="h-16 group-data-[show-sig=true]:hidden" />
+              </>
+            ) : (
+              <div className="h-16" />
+            )}
             <p className="font-semibold text-slate-900">
-              {quotation.salesPersonName ?? company.legalName ?? company.name}
+              {company.signatoryName ??
+                quotation.salesPersonName ??
+                company.legalName ??
+                company.name}
             </p>
             <p className="text-[11px] text-slate-500">
-              {company.legalName ?? company.name}
+              {company.signatoryTitle ?? company.legalName ?? company.name}
             </p>
+            {company.signatureDocumentId ? (
+              <p className="mt-0.5 hidden text-[10px] italic text-slate-400 group-data-[show-sig=true]:block">
+                Ditandatangani secara elektronik
+              </p>
+            ) : null}
           </div>
         </footer>
       </article>
-    </div>
+    </QuotationPrintWrapper>
   );
 }

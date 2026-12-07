@@ -10,6 +10,7 @@ import {
   createCompanyUser,
   createTaxRate,
   removeCompanyLogo,
+  removeCompanySignature,
   toggleCompanyUserActive,
   updateCompanyProfile,
   updateCompanyRolePermission,
@@ -17,6 +18,7 @@ import {
   updateCompanyUserRole,
   updateTaxRate,
   uploadCompanyLogo,
+  uploadCompanySignature,
 } from "@/services/settings.service";
 
 export interface ActionResult {
@@ -87,6 +89,48 @@ export async function removeCompanyLogoAction(): Promise<ActionResult> {
     revalidatePath("/settings");
     revalidatePath("/dashboard");
     return { ok: true, message: "Company logo removed." };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function uploadCompanySignatureAction(
+  formData: FormData,
+): Promise<ActionResult & { signatureDocumentId?: string | null }> {
+  try {
+    const session = await requireAuth();
+    const file = formData.get("file");
+    if (!(file instanceof File)) {
+      return { ok: false, error: "Please select an image file to upload." };
+    }
+    const supabase = await createSupabaseServerClient();
+    const adminClient = createSupabaseAdminClient();
+    const fileBytes = new Uint8Array(await file.arrayBuffer());
+    const updated = await uploadCompanySignature(supabase, adminClient, session, {
+      fileName: file.name,
+      mimeType: file.type,
+      fileBytes,
+    });
+    revalidatePath("/settings");
+    revalidatePath("/quotations");
+    return {
+      ok: true,
+      message: "Digital signature uploaded.",
+      signatureDocumentId: updated.signatureDocumentId ?? null,
+    };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function removeCompanySignatureAction(): Promise<ActionResult> {
+  try {
+    const session = await requireAuth();
+    const supabase = await createSupabaseServerClient();
+    await removeCompanySignature(supabase, session);
+    revalidatePath("/settings");
+    revalidatePath("/quotations");
+    return { ok: true, message: "Digital signature removed." };
   } catch (err) {
     return toActionError(err);
   }

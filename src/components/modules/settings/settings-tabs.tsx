@@ -1,12 +1,13 @@
 "use client";
 
-import { ImageIcon, Plus, Trash2, Upload } from "lucide-react";
+import { ImageIcon, PenLine, Plus, Trash2, Upload } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import {
   type ActionResult,
   createCompanyUserAction,
   createTaxRateAction,
   removeCompanyLogoAction,
+  removeCompanySignatureAction,
   toggleCompanyUserActiveAction,
   updateCompanyProfileAction,
   updateCompanySettingsAction,
@@ -15,6 +16,7 @@ import {
   upsertDocumentSequenceAction,
   updateTaxRateAction,
   uploadCompanyLogoAction,
+  uploadCompanySignatureAction,
 } from "@/actions/settings.actions";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -91,6 +93,8 @@ export function SettingsTabs({
     email: company.email ?? "",
     website: company.website ?? "",
     defaultCurrency: company.defaultCurrency,
+    signatoryName: company.signatoryName ?? "",
+    signatoryTitle: company.signatoryTitle ?? "",
   });
   const [bankAccounts, setBankAccounts] = useState<BankAccountInfo[]>(
     company.bankAccounts,
@@ -98,7 +102,11 @@ export function SettingsTabs({
   const [logoDocumentId, setLogoDocumentId] = useState<string | null>(
     company.logoDocumentId ?? null,
   );
+  const [signatureDocumentId, setSignatureDocumentId] = useState<string | null>(
+    company.signatureDocumentId ?? null,
+  );
   const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const sigInputRef = useRef<HTMLInputElement | null>(null);
 
   // Settings & Policy state
   const [policy, setPolicy] = useState({
@@ -306,6 +314,88 @@ export function SettingsTabs({
               </div>
             </div>
 
+            <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-slate-50/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white">
+                  {signatureDocumentId ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/api/documents/${signatureDocumentId}/download?mode=preview`}
+                      alt="Company digital signature"
+                      className="max-h-14 max-w-24 object-contain"
+                    />
+                  ) : (
+                    <PenLine className="h-6 w-6 text-slate-300" />
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-slate-900">
+                    Tanda Tangan Digital (Quotation)
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    PNG transparan, JPG, atau WEBP (maks 5 MiB). Ditampilkan di
+                    lembar cetak Quotation.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  ref={sigInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const formData = new FormData();
+                    formData.append("file", file);
+                    setFeedback(null);
+                    startTransition(async () => {
+                      const res = await uploadCompanySignatureAction(formData);
+                      setFeedback(res);
+                      if (res.ok && res.signatureDocumentId !== undefined) {
+                        setSignatureDocumentId(res.signatureDocumentId);
+                      }
+                      if (sigInputRef.current) {
+                        sigInputRef.current.value = "";
+                      }
+                    });
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => sigInputRef.current?.click()}
+                >
+                  <Upload className="mr-1.5 h-3.5 w-3.5" />
+                  {signatureDocumentId ? "Ganti TTD" : "Upload TTD"}
+                </Button>
+                {signatureDocumentId ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => {
+                      setFeedback(null);
+                      startTransition(async () => {
+                        const res = await removeCompanySignatureAction();
+                        setFeedback(res);
+                        if (res.ok) {
+                          setSignatureDocumentId(null);
+                        }
+                      });
+                    }}
+                  >
+                    <Trash2 className="mr-1 h-3.5 w-3.5 text-red-500" />
+                    Remove
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Company Name</Label>
@@ -397,6 +487,26 @@ export function SettingsTabs({
                   onChange={(e) =>
                     setProfile({ ...profile, website: e.target.value })
                   }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Nama Penanda Tangan (Default)</Label>
+                <Input
+                  value={profile.signatoryName}
+                  onChange={(e) =>
+                    setProfile({ ...profile, signatoryName: e.target.value })
+                  }
+                  placeholder="mis. Budi Santoso"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Jabatan Penanda Tangan</Label>
+                <Input
+                  value={profile.signatoryTitle}
+                  onChange={(e) =>
+                    setProfile({ ...profile, signatoryTitle: e.target.value })
+                  }
+                  placeholder="mis. Direktur / Sales Manager"
                 />
               </div>
               <div className="space-y-1.5">

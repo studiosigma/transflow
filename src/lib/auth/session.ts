@@ -44,6 +44,9 @@ interface RawCompanyRow {
   default_currency: string;
   bank_accounts: BankAccountInfo[] | null;
   logo_document_id: string | null;
+  signature_document_id: string | null;
+  signatory_name: string | null;
+  signatory_title: string | null;
   is_active: boolean;
 }
 
@@ -73,6 +76,9 @@ function mapCompanyRow(row: RawCompanyRow): CompanyProfile {
     defaultCurrency: row.default_currency,
     bankAccounts: Array.isArray(row.bank_accounts) ? row.bank_accounts : [],
     logoDocumentId: row.logo_document_id,
+    signatureDocumentId: row.signature_document_id,
+    signatoryName: row.signatory_name,
+    signatoryTitle: row.signatory_title,
     isActive: row.is_active,
   };
 }
@@ -112,7 +118,7 @@ export const getOptionalSession = cache(
       supabase
         .from("companies")
         .select(
-          "id, code, name, legal_name, npwp, nib, address, city, province, postal_code, phone, email, website, default_currency, bank_accounts, logo_document_id, is_active",
+          "id, code, name, legal_name, npwp, nib, address, city, province, postal_code, phone, email, website, default_currency, bank_accounts, logo_document_id, signature_document_id, signatory_name, signatory_title, is_active",
         )
         .eq("id", userRow.company_id)
         .maybeSingle<RawCompanyRow>(),
