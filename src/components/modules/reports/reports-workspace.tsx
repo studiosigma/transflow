@@ -22,44 +22,85 @@ const BUCKET_LABEL: Record<string, string> = {
   over_90: "> 90 Days",
 };
 
+function csvCell(value: string): string {
+  const escaped = value.replace(/"/g, '""');
+  return /[",\n\r]/.test(escaped) ? `"${escaped}"` : escaped;
+}
+
+function downloadCsv(filename: string, header: string[], rows: string[][]) {
+  const csvContent =
+    "\uFEFF" +
+    [header.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join(
+      "\n",
+    );
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export function ReportsWorkspace({
   data,
   dateFrom,
   dateTo,
 }: ReportsWorkspaceProps) {
   function exportArAgingCsv() {
-    const header = [
-      "Invoice Number",
-      "PO Number",
-      "Customer",
-      "Invoice Date",
-      "Due Date",
-      "Grand Total",
-      "Paid Amount",
-      "Balance Due",
-      "Days Past Due",
-      "Bucket",
-    ];
-    const rows = data.arAgingRows.map((r) => [
-      r.invoiceNumber,
-      r.poNumber ?? "",
-      `"${r.customerName.replace(/"/g, '""')}"`,
-      r.invoiceDate,
-      r.dueDate ?? "",
-      r.grandTotal,
-      r.paidAmount,
-      r.balanceDue,
-      String(r.daysPastDue),
-      BUCKET_LABEL[r.bucket] ?? r.bucket,
-    ]);
-    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `ar-aging-${data.asOfDate}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(
+      `ar-aging-${data.asOfDate}.csv`,
+      [
+        "Invoice Number",
+        "PO Number",
+        "Customer",
+        "Invoice Date",
+        "Due Date",
+        "Grand Total",
+        "Paid Amount",
+        "Balance Due",
+        "Days Past Due",
+        "Bucket",
+      ],
+      data.arAgingRows.map((r) => [
+        r.invoiceNumber,
+        r.poNumber ?? "",
+        r.customerName,
+        r.invoiceDate,
+        r.dueDate ?? "",
+        r.grandTotal,
+        r.paidAmount,
+        r.balanceDue,
+        String(r.daysPastDue),
+        BUCKET_LABEL[r.bucket] ?? r.bucket,
+      ]),
+    );
+  }
+
+  function exportMonthlyCsv() {
+    downloadCsv(
+      `monthly-revenue-${data.asOfDate}.csv`,
+      ["Month", "PO Value", "Invoiced", "Collected"],
+      data.monthlySeries.map((m) => [
+        m.month,
+        m.poTotal,
+        m.invoicedTotal,
+        m.collectedTotal,
+      ]),
+    );
+  }
+
+  function exportTopCustomersCsv() {
+    downloadCsv(
+      `top-customers-${data.asOfDate}.csv`,
+      ["Customer", "PO Count", "Invoiced", "Outstanding AR"],
+      data.topCustomers.map((c) => [
+        c.customerName,
+        String(c.poCount),
+        c.invoicedTotal,
+        c.outstandingAr,
+      ]),
+    );
   }
 
   return (
@@ -287,9 +328,21 @@ export function ReportsWorkspace({
       {/* Monthly Series & Top Customers */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-4">
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">
-            Monthly PO, Invoiced &amp; Collected
-          </h2>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Monthly PO, Invoiced &amp; Collected
+            </h2>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={exportMonthlyCsv}
+              disabled={data.monthlySeries.length === 0}
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </Button>
+          </div>
           {data.monthlySeries.length === 0 ? (
             <p className="py-4 text-xs text-slate-500">No monthly data yet.</p>
           ) : (
@@ -327,9 +380,21 @@ export function ReportsWorkspace({
         </Card>
 
         <Card className="p-4">
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">
-            Top Customers by Invoiced Revenue
-          </h2>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Top Customers by Invoiced Revenue
+            </h2>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={exportTopCustomersCsv}
+              disabled={data.topCustomers.length === 0}
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </Button>
+          </div>
           {data.topCustomers.length === 0 ? (
             <p className="py-4 text-xs text-slate-500">No customer revenue yet.</p>
           ) : (
