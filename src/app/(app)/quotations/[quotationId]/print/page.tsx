@@ -1,5 +1,6 @@
 import { ShieldAlert } from "lucide-react";
 import { notFound } from "next/navigation";
+import QRCode from "qrcode";
 import { QuotationPrintWrapper } from "@/components/modules/quotations/quotation-print-wrapper";
 import { CompanyLetterhead } from "@/components/shared/company-letterhead";
 import { Alert } from "@/components/ui/alert";
@@ -50,11 +51,29 @@ export default async function QuotationPrintPage({
     quotation.currency === "IDR"
       ? amountToIndonesianWords(quotation.grandTotal)
       : null;
+  const signatoryDisplay =
+    company.signatoryName ??
+    quotation.salesPersonName ??
+    company.legalName ??
+    company.name;
+  const qrText = [
+    `DOKUMEN: Surat Penawaran (${quotation.quotationNumber})`,
+    `PERUSAHAAN: ${company.legalName ?? company.name}`,
+    `KEPADA: ${quotation.customerName}`,
+    `TANGGAL: ${quotation.quotationDate}`,
+    `TOTAL: ${formatCurrency(quotation.grandTotal, quotation.currency)}`,
+    `PENANDA TANGAN: ${signatoryDisplay}`,
+  ].join("\n");
+  const qrDataUrl = await QRCode.toDataURL(qrText, {
+    margin: 1,
+    width: 140,
+    errorCorrectionLevel: "M",
+  });
 
   return (
     <QuotationPrintWrapper
       backHref={`/quotations/${quotation.id}`}
-      hasSignature={Boolean(company.signatureDocumentId)}
+      defaultShowSignature
     >
       <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-8 text-slate-900 shadow-xs print:max-w-none print:rounded-none print:border-0 print:p-4 print:shadow-none">
         <header className="flex flex-col justify-between gap-4 border-b border-slate-300 pb-5 sm:flex-row">
@@ -215,35 +234,32 @@ export default async function QuotationPrintPage({
         </section>
 
         <footer className="mt-10 flex justify-end text-center text-xs text-slate-600">
-          <div className="w-56">
+          <div className="w-64">
             <p>Hormat Kami,</p>
-            {company.signatureDocumentId ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+            <div className="my-2 hidden items-center justify-center gap-3 group-data-[show-sig=true]:flex">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={qrDataUrl}
+                alt="QR Verifikasi Tanda Tangan Elektronik"
+                className="h-16 w-16 rounded border border-slate-200 bg-white p-0.5"
+              />
+              {company.signatureDocumentId ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={`/api/documents/${company.signatureDocumentId}/download?mode=preview`}
                   alt="Tanda Tangan Digital"
-                  className="mx-auto my-2 hidden h-16 w-auto max-w-44 object-contain group-data-[show-sig=true]:block"
+                  className="h-14 w-auto max-w-32 object-contain"
                 />
-                <div className="h-16 group-data-[show-sig=true]:hidden" />
-              </>
-            ) : (
-              <div className="h-16" />
-            )}
-            <p className="font-semibold text-slate-900">
-              {company.signatoryName ??
-                quotation.salesPersonName ??
-                company.legalName ??
-                company.name}
-            </p>
+              ) : null}
+            </div>
+            <div className="h-16 group-data-[show-sig=true]:hidden" />
+            <p className="font-semibold text-slate-900">{signatoryDisplay}</p>
             <p className="text-[11px] text-slate-500">
               {company.signatoryTitle ?? company.legalName ?? company.name}
             </p>
-            {company.signatureDocumentId ? (
-              <p className="mt-0.5 hidden text-[10px] italic text-slate-400 group-data-[show-sig=true]:block">
-                Ditandatangani secara elektronik
-              </p>
-            ) : null}
+            <p className="mt-0.5 hidden text-[10px] italic text-slate-400 group-data-[show-sig=true]:block">
+              Ditandatangani secara elektronik
+            </p>
           </div>
         </footer>
       </article>

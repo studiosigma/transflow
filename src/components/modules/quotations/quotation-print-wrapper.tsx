@@ -7,19 +7,19 @@ import { PrintButton } from "@/components/shared/print-button";
 
 interface QuotationPrintWrapperProps {
   backHref: string;
-  hasSignature: boolean;
+  defaultShowSignature?: boolean;
   children: ReactNode;
 }
 
 /**
- * Client wrapper for Quotation print preview with an instant digital-signature visibility toggle.
+ * Client wrapper for Quotation print preview with an instant digital-signature/QR visibility toggle.
  */
 export function QuotationPrintWrapper({
   backHref,
-  hasSignature,
+  defaultShowSignature = true,
   children,
 }: QuotationPrintWrapperProps) {
-  const [showSignature, setShowSignature] = useState(hasSignature);
+  const [showSignature, setShowSignature] = useState(defaultShowSignature);
 
   return (
     <div
@@ -36,17 +36,15 @@ export function QuotationPrintWrapper({
         </Link>
 
         <div className="flex items-center gap-4">
-          {hasSignature ? (
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
-              <input
-                type="checkbox"
-                checked={showSignature}
-                onChange={(e) => setShowSignature(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300"
-              />
-              Tampilkan TTD Digital
-            </label>
-          ) : null}
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
+            <input
+              type="checkbox"
+              checked={showSignature}
+              onChange={(e) => setShowSignature(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300"
+            />
+            Tampilkan TTD Elektronik (QR)
+          </label>
           <PrintButton />
         </div>
       </div>
