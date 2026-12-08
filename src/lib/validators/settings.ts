@@ -173,6 +173,11 @@ export const updateCompanyUserRoleSchema = z.object({
   reason: z.string().trim().max(300).optional(),
 });
 
+export const updateCompanyUserNameSchema = z.object({
+  userId: z.string().uuid(),
+  fullName: z.string().trim().min(2, "Name must be at least 2 characters.").max(120),
+});
+
 export const toggleCompanyUserActiveSchema = z.object({
   userId: z.string().uuid(),
   isActive: z.boolean(),

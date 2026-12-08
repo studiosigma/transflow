@@ -20,6 +20,7 @@ import {
   taxRateCreateSchema,
   taxRateUpdateSchema,
   toggleCompanyUserActiveSchema,
+  updateCompanyUserNameSchema,
   updateCompanyUserRoleSchema,
   updateRolePermissionSchema,
 } from "@/lib/validators/settings";
@@ -1097,6 +1098,60 @@ export async function updateCompanyUserRole(
     oldValues: { role: target.role },
     newValues: { role: updated.role },
     reason: input.reason ?? null,
+  });
+
+  return updated;
+}
+
+export async function updateCompanyUserName(
+  supabase: SupabaseClient,
+  session: UserSessionContext,
+  rawInput: unknown,
+): Promise<AuthenticatedUserProfile> {
+  assertPermission(session, "system.manage_users");
+  const parsed = updateCompanyUserNameSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new ValidationError(
+      parsed.error.issues[0]?.message ?? "Invalid user name input.",
+    );
+  }
+  const input = parsed.data;
+
+  const { data: existing, error: findErr } = await supabase
+    .from("users")
+    .select("id, company_id, full_name, email, phone, role, is_active")
+    .eq("id", input.userId)
+    .eq("company_id", session.company.id)
+    .maybeSingle<RawUserRow>();
+
+  if (findErr || !existing) {
+    throw new NotFoundError("Target user not found in this company.");
+  }
+
+  const { data, error } = await supabase
+    .from("users")
+    .update({ full_name: input.fullName })
+    .eq("id", existing.id)
+    .eq("company_id", session.company.id)
+    .select("id, company_id, full_name, email, phone, role, is_active")
+    .single<RawUserRow>();
+
+  if (error || !data) {
+    throw new DomainError(
+      `Failed to update user name: ${error?.message ?? "unknown"}`,
+      "USER_UPDATE_FAILED",
+      500,
+    );
+  }
+
+  const updated = mapUserRow(data);
+  await recordAuditLog(supabase, session, {
+    entityType: "user",
+    entityId: updated.id,
+    entityNumber: updated.email,
+    action: "user.name_updated",
+    oldValues: { fullName: existing.full_name },
+    newValues: { fullName: updated.fullName },
   });
 
   return updated;

@@ -15,6 +15,7 @@ import {
   updateCompanyProfile,
   updateCompanyRolePermission,
   updateCompanySettings,
+  updateCompanyUserName,
   updateCompanyUserRole,
   updateTaxRate,
   uploadCompanyLogo,
@@ -217,6 +218,21 @@ export async function updateCompanyUserRoleAction(
     await updateCompanyUserRole(supabase, session, payload);
     revalidatePath("/settings");
     return { ok: true, message: "User role updated." };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function updateCompanyUserNameAction(
+  payload: unknown,
+): Promise<ActionResult> {
+  try {
+    const session = await requireAuth();
+    const supabase = await createSupabaseServerClient();
+    await updateCompanyUserName(supabase, session, payload);
+    revalidatePath("/settings");
+    revalidatePath("/", "layout");
+    return { ok: true, message: "User name updated." };
   } catch (err) {
     return toActionError(err);
   }

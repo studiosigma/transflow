@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageIcon, PenLine, Plus, Trash2, Upload } from "lucide-react";
+import { Check, ImageIcon, Pencil, PenLine, Plus, Trash2, Upload, X } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import {
   type ActionResult,
@@ -11,6 +11,7 @@ import {
   toggleCompanyUserActiveAction,
   updateCompanyProfileAction,
   updateCompanySettingsAction,
+  updateCompanyUserNameAction,
   updateCompanyUserRoleAction,
   updateRolePermissionAction,
   upsertDocumentSequenceAction,
@@ -107,6 +108,8 @@ export function SettingsTabs({
   );
   const logoInputRef = useRef<HTMLInputElement | null>(null);
   const sigInputRef = useRef<HTMLInputElement | null>(null);
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
+  const [editingUserName, setEditingUserName] = useState("");
 
   // Settings & Policy state
   const [policy, setPolicy] = useState({
@@ -726,12 +729,73 @@ export function SettingsTabs({
                     {users.map((u) => (
                       <tr key={u.id}>
                         <td className="py-2.5 pr-4 font-medium text-slate-900">
-                          {u.fullName}
-                          {u.id === currentUserId ? (
-                            <Badge variant="info" className="ml-2">
-                              You
-                            </Badge>
-                          ) : null}
+                          {editingUserId === u.id ? (
+                            <div className="flex items-center gap-1.5">
+                              <Input
+                                value={editingUserName}
+                                onChange={(e) =>
+                                  setEditingUserName(e.target.value)
+                                }
+                                className="h-8 w-44 text-xs"
+                                disabled={isPending}
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                  isPending ||
+                                  editingUserName.trim().length < 2
+                                }
+                                onClick={() => {
+                                  runAction(async () => {
+                                    const res =
+                                      await updateCompanyUserNameAction({
+                                        userId: u.id,
+                                        fullName: editingUserName.trim(),
+                                      });
+                                    if (res.ok) {
+                                      setEditingUserId(null);
+                                    }
+                                    return res;
+                                  });
+                                }}
+                                title="Save name"
+                              >
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={isPending}
+                                onClick={() => setEditingUserId(null)}
+                                title="Cancel"
+                              >
+                                <X className="h-3.5 w-3.5 text-slate-500" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1.5">
+                              <span>{u.fullName}</span>
+                              {u.id === currentUserId ? (
+                                <Badge variant="info" className="ml-1">
+                                  You
+                                </Badge>
+                              ) : null}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingUserId(u.id);
+                                  setEditingUserName(u.fullName);
+                                }}
+                                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                                title="Edit nama user"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
                         </td>
                         <td className="py-2.5 pr-4 text-slate-600">{u.email}</td>
                         <td className="py-2.5 pr-4">
