@@ -82,6 +82,18 @@ const productMetadataFields = {
 
 export const productCreateSchema = z.object({
   ...productMetadataFields,
+  sku: z
+    .string()
+    .trim()
+    .max(48)
+    .optional()
+    .nullable()
+    .or(z.literal(""))
+    .transform((v) => (v && v.length > 0 ? v.toUpperCase() : null))
+    .refine((v) => v === null || (v.length >= 2 && /^[A-Z0-9._-]+$/.test(v)), {
+      message:
+        "SKU must be at least 2 characters and may only contain letters, numbers, dots, dashes, and underscores.",
+    }),
   currency: z.string().trim().length(3).default("IDR"),
   costPrice: z.coerce
     .number()

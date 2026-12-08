@@ -249,10 +249,9 @@ export function ProductsCatalog({
             <form onSubmit={handleCreateProduct} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-4">
                 <div className="space-y-1.5">
-                  <Label>SKU *</Label>
+                  <Label>SKU (Auto if empty)</Label>
                   <Input
-                    required
-                    placeholder="LNV-I5-G12"
+                    placeholder="Auto (PRD-0001 / SVC-0001)"
                     value={prodForm.sku}
                     onChange={(e) =>
                       setProdForm({

@@ -622,6 +622,33 @@ export async function getProductDetail(
   };
 }
 
+async function generateNextProductSku(
+  supabase: SupabaseClient,
+  companyId: string,
+  itemType: ProductItemType,
+): Promise<string> {
+  const prefix = itemType === "service" ? "SVC" : "PRD";
+  const { data: existingRows } = await supabase
+    .from("products")
+    .select("sku")
+    .eq("company_id", companyId)
+    .ilike("sku", `${prefix}-%`)
+    .returns<{ sku: string }[]>();
+
+  let maxNum = 0;
+  const pattern = new RegExp(`^${prefix}-(\\d+)$`, "i");
+  for (const row of existingRows ?? []) {
+    const match = pattern.exec(row.sku.trim());
+    if (match?.[1]) {
+      const num = Number.parseInt(match[1], 10);
+      if (Number.isFinite(num) && num > maxNum) {
+        maxNum = num;
+      }
+    }
+  }
+  return `${prefix}-${String(maxNum + 1).padStart(4, "0")}`;
+}
+
 export async function createProduct(
   supabase: SupabaseClient,
   session: UserSessionContext,
@@ -635,16 +662,19 @@ export async function createProduct(
     );
   }
   const input = parsed.data;
+  const resolvedSku =
+    input.sku ??
+    (await generateNextProductSku(supabase, session.company.id, input.itemType));
 
   const { data: dupSku } = await supabase
     .from("products")
     .select("id")
     .eq("company_id", session.company.id)
-    .eq("sku", input.sku)
+    .eq("sku", resolvedSku)
     .maybeSingle<{ id: string }>();
 
   if (dupSku) {
-    throw new ValidationError(`SKU '${input.sku}' already exists.`);
+    throw new ValidationError(`SKU '${resolvedSku}' already exists.`);
   }
 
   const effectiveDate =
@@ -657,7 +687,7 @@ export async function createProduct(
     .insert({
       company_id: session.company.id,
       category_id: input.categoryId,
-      sku: input.sku,
+      sku: resolvedSku,
       name: input.name,
       brand: input.brand,
       description: input.description,

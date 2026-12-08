@@ -36,15 +36,15 @@ export function QuickProductPanel({
 
   async function handleSave() {
     setError(null);
-    if (!sku.trim() || !name.trim()) {
-      setError("SKU dan Nama Produk/Jasa wajib diisi.");
+    if (!name.trim()) {
+      setError("Nama Produk/Jasa wajib diisi.");
       return;
     }
     setSaving(true);
     try {
       const parsedSell = Number(sellingPrice) || 0;
       const res = await createProductAction({
-        sku: sku.trim().toUpperCase(),
+        sku: sku.trim() ? sku.trim().toUpperCase() : null,
         name: name.trim(),
         itemType,
         unit: unit.trim() || "unit",
@@ -86,11 +86,11 @@ export function QuickProductPanel({
       ) : null}
       <div className="grid gap-2.5 sm:grid-cols-6">
         <div className="space-y-1 sm:col-span-2">
-          <Label className="text-xs">SKU *</Label>
+          <Label className="text-xs">SKU (Kosongkan = Otomatis)</Label>
           <Input
             value={sku}
-            onChange={(e) => setSku(e.target.value)}
-            placeholder="mis. SVC-IT-001"
+            onChange={(e) => setSku(e.target.value.toUpperCase())}
+            placeholder="Auto (PRD-0001 / SVC-0001)"
             className="h-8 bg-white font-mono text-xs"
           />
         </div>
