@@ -104,11 +104,6 @@ export default async function QuotationPrintPage({
               {quotation.customerName}
             </p>
             <p className="text-slate-600">{customerAddress ?? "—"}</p>
-            {quotation.customerContactName ? (
-              <p className="text-slate-600">
-                Up. {quotation.customerContactName}
-              </p>
-            ) : null}
           </div>
 
           <div className="space-y-1 sm:text-right">
@@ -126,10 +121,6 @@ export default async function QuotationPrintPage({
             <p>
               <span className="text-slate-500">Syarat Pembayaran:</span>{" "}
               {quotation.paymentTermsLabel}
-            </p>
-            <p>
-              <span className="text-slate-500">Disiapkan Oleh:</span>{" "}
-              {quotation.salesPersonName ?? "Tim Penjualan"}
             </p>
           </div>
         </section>
