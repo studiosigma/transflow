@@ -139,7 +139,7 @@ export function ProductsCatalog({
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
+        <div className="max-w-2xl">
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
               {showPricing ? "Products & Price List" : "Product Catalog"}
@@ -157,7 +157,7 @@ export function ProductsCatalog({
         </div>
 
         {canManagePrices ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
