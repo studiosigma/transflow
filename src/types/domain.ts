@@ -135,6 +135,8 @@ export interface AuthenticatedUserProfile {
   email: string;
   phone: string | null;
   role: UserRole;
+  jobTitle?: string | null;
+  signatureDocumentId?: string | null;
   isActive: boolean;
 }
 
@@ -495,6 +497,8 @@ export interface QuotationDetailData {
   items: QuotationLineItemRecord[];
   customerAddress: string | null;
   customerNpwp: string | null;
+  salesPersonJobTitle?: string | null;
+  salesPersonSignatureDocumentId?: string | null;
   linkedPurchaseOrders?: { id: string; poNumber: string; status: PoStatus }[];
 }
 

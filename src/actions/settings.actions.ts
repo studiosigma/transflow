@@ -11,6 +11,7 @@ import {
   createTaxRate,
   removeCompanyLogo,
   removeCompanySignature,
+  removeCompanyUserSignature,
   toggleCompanyUserActive,
   updateCompanyProfile,
   updateCompanyRolePermission,
@@ -20,6 +21,7 @@ import {
   updateTaxRate,
   uploadCompanyLogo,
   uploadCompanySignature,
+  uploadCompanyUserSignature,
 } from "@/services/settings.service";
 
 export interface ActionResult {
@@ -231,8 +233,65 @@ export async function updateCompanyUserNameAction(
     const supabase = await createSupabaseServerClient();
     await updateCompanyUserName(supabase, session, payload);
     revalidatePath("/settings");
+    revalidatePath("/quotations");
     revalidatePath("/", "layout");
-    return { ok: true, message: "User name updated." };
+    return { ok: true, message: "User profile updated." };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function uploadCompanyUserSignatureAction(
+  formData: FormData,
+): Promise<ActionResult & { signatureDocumentId?: string | null }> {
+  try {
+    const session = await requireAuth();
+    const userId = formData.get("userId");
+    const file = formData.get("file");
+    if (typeof userId !== "string" || !userId) {
+      return { ok: false, error: "Target user ID is required." };
+    }
+    if (!(file instanceof File)) {
+      return { ok: false, error: "Please select an image file to upload." };
+    }
+    const supabase = await createSupabaseServerClient();
+    const adminClient = createSupabaseAdminClient();
+    const fileBytes = new Uint8Array(await file.arrayBuffer());
+    const updated = await uploadCompanyUserSignature(
+      supabase,
+      adminClient,
+      session,
+      userId,
+      {
+        fileName: file.name,
+        mimeType: file.type,
+        fileBytes,
+      },
+    );
+    revalidatePath("/settings");
+    revalidatePath("/quotations");
+    revalidatePath("/", "layout");
+    return {
+      ok: true,
+      message: "User signature uploaded.",
+      signatureDocumentId: updated.signatureDocumentId ?? null,
+    };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function removeCompanyUserSignatureAction(
+  userId: string,
+): Promise<ActionResult> {
+  try {
+    const session = await requireAuth();
+    const supabase = await createSupabaseServerClient();
+    await removeCompanyUserSignature(supabase, session, userId);
+    revalidatePath("/settings");
+    revalidatePath("/quotations");
+    revalidatePath("/", "layout");
+    return { ok: true, message: "User signature removed." };
   } catch (err) {
     return toActionError(err);
   }

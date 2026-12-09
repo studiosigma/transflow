@@ -51,7 +51,17 @@ export default async function QuotationPrintPage({
     quotation.currency === "IDR"
       ? amountToIndonesianWords(quotation.grandTotal)
       : null;
+  const signatureDocId =
+    detail.salesPersonSignatureDocumentId ?? company.signatureDocumentId ?? null;
+  const signatoryTitleDisplay =
+    detail.salesPersonJobTitle ??
+    company.signatoryTitle ??
+    company.legalName ??
+    company.name;
   const signatoryDisplay =
+    (detail.salesPersonSignatureDocumentId || detail.salesPersonJobTitle
+      ? quotation.salesPersonName
+      : null) ??
     company.signatoryName ??
     quotation.salesPersonName ??
     company.legalName ??
@@ -234,10 +244,10 @@ export default async function QuotationPrintPage({
                 alt="QR Verifikasi Tanda Tangan Elektronik"
                 className="h-16 w-16 rounded border border-slate-200 bg-white p-0.5"
               />
-              {company.signatureDocumentId ? (
+              {signatureDocId ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={`/api/documents/${company.signatureDocumentId}/download?mode=preview`}
+                  src={`/api/documents/${signatureDocId}/download?mode=preview`}
                   alt="Tanda Tangan Digital"
                   className="h-14 w-auto max-w-32 object-contain"
                 />
@@ -246,7 +256,7 @@ export default async function QuotationPrintPage({
             <div className="h-16 group-data-[show-sig=true]:hidden" />
             <p className="font-semibold text-slate-900">{signatoryDisplay}</p>
             <p className="text-[11px] text-slate-500">
-              {company.signatoryTitle ?? company.legalName ?? company.name}
+              {signatoryTitleDisplay}
             </p>
             <p className="mt-0.5 hidden text-[10px] italic text-slate-400 group-data-[show-sig=true]:block">
               Ditandatangani secara elektronik

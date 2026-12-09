@@ -71,6 +71,8 @@ interface RawUserRow {
   full_name: string;
   email: string;
   phone: string | null;
+  job_title: string | null;
+  signature_document_id: string | null;
   role: UserRole;
   is_active: boolean;
 }
@@ -142,6 +144,8 @@ function mapUserRow(row: RawUserRow): AuthenticatedUserProfile {
     fullName: row.full_name,
     email: row.email,
     phone: row.phone,
+    jobTitle: row.job_title,
+    signatureDocumentId: row.signature_document_id,
     role: row.role,
     isActive: row.is_active,
   };
@@ -958,7 +962,9 @@ export async function listCompanyUsers(
 
   const { data, error } = await supabase
     .from("users")
-    .select("id, company_id, full_name, email, phone, role, is_active")
+    .select(
+      "id, company_id, full_name, email, phone, job_title, signature_document_id, role, is_active",
+    )
     .eq("company_id", session.company.id)
     .order("is_active", { ascending: false })
     .order("role", { ascending: true })
@@ -1119,7 +1125,9 @@ export async function updateCompanyUserName(
 
   const { data: existing, error: findErr } = await supabase
     .from("users")
-    .select("id, company_id, full_name, email, phone, role, is_active")
+    .select(
+      "id, company_id, full_name, email, phone, job_title, signature_document_id, role, is_active",
+    )
     .eq("id", input.userId)
     .eq("company_id", session.company.id)
     .maybeSingle<RawUserRow>();
@@ -1128,12 +1136,19 @@ export async function updateCompanyUserName(
     throw new NotFoundError("Target user not found in this company.");
   }
 
+  const nextJobTitle =
+    input.jobTitle !== undefined
+      ? input.jobTitle?.trim() || null
+      : existing.job_title;
+
   const { data, error } = await supabase
     .from("users")
-    .update({ full_name: input.fullName })
+    .update({ full_name: input.fullName, job_title: nextJobTitle })
     .eq("id", existing.id)
     .eq("company_id", session.company.id)
-    .select("id, company_id, full_name, email, phone, role, is_active")
+    .select(
+      "id, company_id, full_name, email, phone, job_title, signature_document_id, role, is_active",
+    )
     .single<RawUserRow>();
 
   if (error || !data) {
@@ -1150,8 +1165,133 @@ export async function updateCompanyUserName(
     entityId: updated.id,
     entityNumber: updated.email,
     action: "user.name_updated",
-    oldValues: { fullName: existing.full_name },
-    newValues: { fullName: updated.fullName },
+    oldValues: { fullName: existing.full_name, jobTitle: existing.job_title },
+    newValues: { fullName: updated.fullName, jobTitle: updated.jobTitle },
+  });
+
+  return updated;
+}
+
+export async function uploadCompanyUserSignature(
+  supabase: SupabaseClient,
+  adminStorageClient: SupabaseClient,
+  session: UserSessionContext,
+  userId: string,
+  input: UploadCompanyLogoInput,
+): Promise<AuthenticatedUserProfile> {
+  assertPermission(session, "system.manage_users");
+  if (input.fileBytes.byteLength <= 0) {
+    throw new ValidationError("User signature file cannot be empty.");
+  }
+  if (input.fileBytes.byteLength > MAX_COMPANY_IMAGE_BYTES) {
+    throw new ValidationError("User signature file exceeds maximum size of 5 MiB.");
+  }
+  if (!ALLOWED_IMAGE_MIME_TYPES.has(input.mimeType)) {
+    throw new ValidationError(
+      `Unsupported signature format '${input.mimeType}'. Allowed: PNG, JPG, WEBP.`,
+    );
+  }
+
+  const { data: existing, error: findErr } = await supabase
+    .from("users")
+    .select(
+      "id, company_id, full_name, email, phone, job_title, signature_document_id, role, is_active",
+    )
+    .eq("id", userId)
+    .eq("company_id", session.company.id)
+    .maybeSingle<RawUserRow>();
+
+  if (findErr || !existing) {
+    throw new NotFoundError("Target user not found in this company.");
+  }
+
+  const doc = await uploadDocumentRecord(supabase, adminStorageClient, session, {
+    documentType: "other",
+    referenceType: "user_signature",
+    referenceId: existing.id,
+    fileName: input.fileName,
+    mimeType: input.mimeType,
+    fileBytes: input.fileBytes,
+    notes: `Digital signature for user ${existing.full_name}`,
+  });
+
+  const { data, error } = await supabase
+    .from("users")
+    .update({ signature_document_id: doc.id })
+    .eq("id", existing.id)
+    .eq("company_id", session.company.id)
+    .select(
+      "id, company_id, full_name, email, phone, job_title, signature_document_id, role, is_active",
+    )
+    .single<RawUserRow>();
+
+  if (error || !data) {
+    throw new DomainError(
+      `Failed to link user signature: ${error?.message ?? "unknown"}`,
+      "USER_SIGNATURE_UPDATE_FAILED",
+      500,
+    );
+  }
+
+  const updated = mapUserRow(data);
+  await recordAuditLog(supabase, session, {
+    entityType: "user",
+    entityId: updated.id,
+    entityNumber: updated.email,
+    action: "user.signature_uploaded",
+    oldValues: { signatureDocumentId: existing.signature_document_id },
+    newValues: { signatureDocumentId: updated.signatureDocumentId },
+  });
+
+  return updated;
+}
+
+export async function removeCompanyUserSignature(
+  supabase: SupabaseClient,
+  session: UserSessionContext,
+  userId: string,
+): Promise<AuthenticatedUserProfile> {
+  assertPermission(session, "system.manage_users");
+
+  const { data: existing, error: findErr } = await supabase
+    .from("users")
+    .select(
+      "id, company_id, full_name, email, phone, job_title, signature_document_id, role, is_active",
+    )
+    .eq("id", userId)
+    .eq("company_id", session.company.id)
+    .maybeSingle<RawUserRow>();
+
+  if (findErr || !existing) {
+    throw new NotFoundError("Target user not found in this company.");
+  }
+
+  const { data, error } = await supabase
+    .from("users")
+    .update({ signature_document_id: null })
+    .eq("id", existing.id)
+    .eq("company_id", session.company.id)
+    .select(
+      "id, company_id, full_name, email, phone, job_title, signature_document_id, role, is_active",
+    )
+    .single<RawUserRow>();
+
+  if (error || !data) {
+    throw new DomainError(
+      `Failed to remove user signature: ${error?.message ?? "unknown"}`,
+      "USER_SIGNATURE_REMOVE_FAILED",
+      500,
+    );
+  }
+
+  const updated = mapUserRow(data);
+  await recordAuditLog(supabase, session, {
+    entityType: "user",
+    entityId: updated.id,
+    entityNumber: updated.email,
+    action: "user.signature_removed",
+    oldValues: { signatureDocumentId: existing.signature_document_id },
+    newValues: { signatureDocumentId: null },
   });
 
   return updated;

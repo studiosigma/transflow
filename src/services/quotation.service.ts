@@ -356,9 +356,16 @@ export async function getQuotationDetail(
         : Promise.resolve({ data: null }),
       supabase
         .from("users")
-        .select("id, full_name")
+        .select("id, full_name, job_title, signature_document_id")
         .eq("company_id", session.company.id)
-        .returns<{ id: string; full_name: string }[]>(),
+        .returns<
+          {
+            id: string;
+            full_name: string;
+            job_title?: string | null;
+            signature_document_id?: string | null;
+          }[]
+        >(),
       supabase
         .from("purchase_orders")
         .select("id, po_number, status")
@@ -377,12 +384,17 @@ export async function getQuotationDetail(
   const userMap = new Map(
     (usersRes.data ?? []).map((u) => [u.id, u.full_name]),
   );
+  const salesUser = row.sales_person_id
+    ? (usersRes.data ?? []).find((u) => u.id === row.sales_person_id)
+    : undefined;
 
   return {
     quotation: mapQuotationRow(row, customerMap, contactMap, userMap),
     items: (itemsRes.data ?? []).map(mapQuotationItemRow),
     customerAddress: customerRes.data?.address ?? null,
     customerNpwp: customerRes.data?.npwp ?? null,
+    salesPersonJobTitle: salesUser?.job_title ?? null,
+    salesPersonSignatureDocumentId: salesUser?.signature_document_id ?? null,
     linkedPurchaseOrders: (linkedPosRes.data ?? []).map((po) => ({
       id: po.id,
       poNumber: po.po_number,

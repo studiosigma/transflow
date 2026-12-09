@@ -24,6 +24,8 @@ interface RawUserRow {
   email: string;
   phone: string | null;
   role: UserRole;
+  job_title?: string | null;
+  signature_document_id?: string | null;
   is_active: boolean;
 }
 
@@ -106,7 +108,9 @@ export const getOptionalSession = cache(
 
     const { data: userRow, error: userError } = await supabase
       .from("users")
-      .select("id, company_id, full_name, email, phone, role, is_active")
+      .select(
+        "id, company_id, full_name, email, phone, role, job_title, signature_document_id, is_active",
+      )
       .eq("id", authUser.id)
       .maybeSingle<RawUserRow>();
 
@@ -154,6 +158,8 @@ export const getOptionalSession = cache(
         email: userRow.email,
         phone: userRow.phone,
         role: userRow.role,
+        jobTitle: userRow.job_title ?? null,
+        signatureDocumentId: userRow.signature_document_id ?? null,
         isActive: userRow.is_active,
       },
       company: mapCompanyRow(companyRow),

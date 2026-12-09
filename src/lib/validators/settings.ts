@@ -176,6 +176,7 @@ export const updateCompanyUserRoleSchema = z.object({
 export const updateCompanyUserNameSchema = z.object({
   userId: z.string().uuid(),
   fullName: z.string().trim().min(2, "Name must be at least 2 characters.").max(120),
+  jobTitle: z.string().trim().max(120).optional().nullable(),
 });
 
 export const toggleCompanyUserActiveSchema = z.object({

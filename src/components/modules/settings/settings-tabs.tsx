@@ -8,6 +8,7 @@ import {
   createTaxRateAction,
   removeCompanyLogoAction,
   removeCompanySignatureAction,
+  removeCompanyUserSignatureAction,
   toggleCompanyUserActiveAction,
   updateCompanyProfileAction,
   updateCompanySettingsAction,
@@ -18,6 +19,7 @@ import {
   updateTaxRateAction,
   uploadCompanyLogoAction,
   uploadCompanySignatureAction,
+  uploadCompanyUserSignatureAction,
 } from "@/actions/settings.actions";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -108,8 +110,14 @@ export function SettingsTabs({
   );
   const logoInputRef = useRef<HTMLInputElement | null>(null);
   const sigInputRef = useRef<HTMLInputElement | null>(null);
+  const userSigInputRef = useRef<HTMLInputElement | null>(null);
+  const userSigTargetRef = useRef<string | null>(null);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [editingUserName, setEditingUserName] = useState("");
+  const [editingUserJobTitle, setEditingUserJobTitle] = useState("");
+  const [userSigOverrides, setUserSigOverrides] = useState<
+    Record<string, string | null>
+  >({});
 
   // Settings & Policy state
   const [policy, setPolicy] = useState({
@@ -714,28 +722,69 @@ export function SettingsTabs({
               </CardDescription>
             </CardHeader>
             <CardContent>
+              <input
+                ref={userSigInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  const targetUserId = userSigTargetRef.current;
+                  e.currentTarget.value = "";
+                  if (!file || !targetUserId) return;
+                  const fd = new FormData();
+                  fd.append("userId", targetUserId);
+                  fd.append("file", file);
+                  runAction(async () => {
+                    const res = await uploadCompanyUserSignatureAction(fd);
+                    if (res.ok) {
+                      setUserSigOverrides((prev) => ({
+                        ...prev,
+                        [targetUserId]: res.signatureDocumentId ?? null,
+                      }));
+                    }
+                    return res;
+                  });
+                }}
+              />
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 text-xs text-slate-500">
                     <tr>
-                      <th className="py-2 pr-4">Name</th>
+                      <th className="py-2 pr-4">Name &amp; Jabatan</th>
                       <th className="py-2 pr-4">Email</th>
                       <th className="py-2 pr-4">Role</th>
+                      <th className="py-2 pr-4">TTD Digital</th>
                       <th className="py-2 pr-4">Status</th>
                       <th className="py-2 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {users.map((u) => (
+                    {users.map((u) => {
+                      const sigDocId =
+                        u.id in userSigOverrides
+                          ? userSigOverrides[u.id]
+                          : (u.signatureDocumentId ?? null);
+                      return (
                       <tr key={u.id}>
                         <td className="py-2.5 pr-4 font-medium text-slate-900">
                           {editingUserId === u.id ? (
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <Input
                                 value={editingUserName}
                                 onChange={(e) =>
                                   setEditingUserName(e.target.value)
                                 }
+                                placeholder="Nama lengkap"
+                                className="h-8 w-40 text-xs"
+                                disabled={isPending}
+                              />
+                              <Input
+                                value={editingUserJobTitle}
+                                onChange={(e) =>
+                                  setEditingUserJobTitle(e.target.value)
+                                }
+                                placeholder="Jabatan (mis. Store Manager)"
                                 className="h-8 w-44 text-xs"
                                 disabled={isPending}
                               />
@@ -753,6 +802,8 @@ export function SettingsTabs({
                                       await updateCompanyUserNameAction({
                                         userId: u.id,
                                         fullName: editingUserName.trim(),
+                                        jobTitle:
+                                          editingUserJobTitle.trim() || null,
                                       });
                                     if (res.ok) {
                                       setEditingUserId(null);
@@ -760,7 +811,7 @@ export function SettingsTabs({
                                     return res;
                                   });
                                 }}
-                                title="Save name"
+                                title="Save profile"
                               >
                                 <Check className="h-3.5 w-3.5 text-emerald-600" />
                               </Button>
@@ -776,24 +827,32 @@ export function SettingsTabs({
                               </Button>
                             </div>
                           ) : (
-                            <div className="flex items-center gap-1.5">
-                              <span>{u.fullName}</span>
-                              {u.id === currentUserId ? (
-                                <Badge variant="info" className="ml-1">
-                                  You
-                                </Badge>
+                            <div>
+                              <div className="flex items-center gap-1.5">
+                                <span>{u.fullName}</span>
+                                {u.id === currentUserId ? (
+                                  <Badge variant="info" className="ml-1">
+                                    You
+                                  </Badge>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingUserId(u.id);
+                                    setEditingUserName(u.fullName);
+                                    setEditingUserJobTitle(u.jobTitle ?? "");
+                                  }}
+                                  className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                                  title="Edit nama & jabatan user"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                              {u.jobTitle ? (
+                                <p className="text-xs font-normal text-slate-500">
+                                  {u.jobTitle}
+                                </p>
                               ) : null}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingUserId(u.id);
-                                  setEditingUserName(u.fullName);
-                                }}
-                                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                                title="Edit nama user"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
                             </div>
                           )}
                         </td>
@@ -820,6 +879,59 @@ export function SettingsTabs({
                           </Select>
                         </td>
                         <td className="py-2.5 pr-4">
+                          <div className="flex items-center gap-1.5">
+                            {sigDocId ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={`/api/documents/${sigDocId}/download?mode=preview`}
+                                alt={`TTD ${u.fullName}`}
+                                className="h-8 w-auto max-w-20 rounded border border-slate-200 bg-white object-contain p-0.5"
+                              />
+                            ) : (
+                              <span className="text-xs text-slate-400">—</span>
+                            )}
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={isPending}
+                              onClick={() => {
+                                userSigTargetRef.current = u.id;
+                                userSigInputRef.current?.click();
+                              }}
+                              title={sigDocId ? "Ganti TTD" : "Upload TTD"}
+                            >
+                              <Upload className="h-3.5 w-3.5" />
+                            </Button>
+                            {sigDocId ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={isPending}
+                                onClick={() =>
+                                  runAction(async () => {
+                                    const res =
+                                      await removeCompanyUserSignatureAction(
+                                        u.id,
+                                      );
+                                    if (res.ok) {
+                                      setUserSigOverrides((prev) => ({
+                                        ...prev,
+                                        [u.id]: null,
+                                      }));
+                                    }
+                                    return res;
+                                  })
+                                }
+                                title="Hapus TTD"
+                              >
+                                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                              </Button>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-4">
                           <Badge variant={u.isActive ? "success" : "secondary"}>
                             {u.isActive ? "Active" : "Inactive"}
                           </Badge>
@@ -843,7 +955,8 @@ export function SettingsTabs({
                           </Button>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
