@@ -280,7 +280,7 @@ export default async function InvoicePrintPage({
             ) : null}
           </div>
           <div className="w-56 text-center">
-            <p className="font-medium text-slate-800">Hormat Kami (Keuangan)</p>
+            <p className="font-medium text-slate-800">Hormat Kami,</p>
             {requiresMeterai ? (
               <>
                 <div className="mx-auto mt-3 mb-2 flex h-12 w-24 items-center justify-center border border-dashed border-slate-400 text-[10px] font-medium text-slate-500">
