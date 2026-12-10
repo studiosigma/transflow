@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { assertPermission, assertRole } from "@/lib/auth/permissions";
+import { assertPermission, assertRoleOrPermission } from "@/lib/auth/permissions";
 import {
   calculateDocumentTotals,
   roundMoney,
@@ -190,7 +190,7 @@ export async function listProformaInvoices(
   session: UserSessionContext,
   options: { purchaseOrderId?: string; status?: ProformaStatus; search?: string } = {},
 ): Promise<ProformaInvoiceRecord[]> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["invoice.manage"]);
 
   let query = supabase
     .from("proforma_invoices")
@@ -281,7 +281,7 @@ export async function getProformaDetail(
   session: UserSessionContext,
   proformaId: string,
 ): Promise<ProformaDetailData> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["invoice.manage"]);
 
   const { data: row, error } = await supabase
     .from("proforma_invoices")

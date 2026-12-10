@@ -1,6 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Decimal from "decimal.js";
-import { assertRole, canViewPricing } from "@/lib/auth/permissions";
+import {
+  assertRoleOrPermission,
+  canViewPricing,
+} from "@/lib/auth/permissions";
 import { roundMoney, toDecimal } from "@/lib/decimal/money";
 import {
   DomainError,
@@ -18,8 +21,12 @@ import type {
 } from "@/types/domain";
 
 function assertWorkspaceAccess(session: UserSessionContext) {
-  assertRole(session, ["admin", "sales", "finance"]);
-  if (!canViewPricing(session.user.role)) {
+  assertRoleOrPermission(
+    session,
+    ["admin", "sales", "finance"],
+    ["po.manage", "quotation.manage", "invoice.manage"],
+  );
+  if (!canViewPricing(session)) {
     throw new PermissionDeniedError(
       "Warehouse role cannot access the Transaction Workspace.",
     );

@@ -1,7 +1,7 @@
 import { ShieldAlert } from "lucide-react";
 import { CustomersDirectory } from "@/components/modules/customers/customers-directory";
 import { Alert } from "@/components/ui/alert";
-import { hasPermission } from "@/lib/auth/permissions";
+import { getNavigationAccess, hasPermission } from "@/lib/auth/permissions";
 import { requirePageSession } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { listCustomers } from "@/services/customer.service";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function CustomersPage() {
   const session = await requirePageSession();
 
-  if (session.user.role === "warehouse") {
+  if (!getNavigationAccess(session).customers) {
     return (
       <Alert variant="warning" className="flex items-start gap-3">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />

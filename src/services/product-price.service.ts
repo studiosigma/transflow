@@ -451,7 +451,7 @@ export async function listProducts(
   session: UserSessionContext,
   options: ListProductsOptions = {},
 ): Promise<ProductCatalogItem[]> {
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   let query = supabase
     .from("products")
@@ -540,7 +540,7 @@ export async function getProductDetail(
   session: UserSessionContext,
   productId: string,
 ): Promise<ProductDetailData> {
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
   const rawProduct = await assertProductExists(
     supabase,
     session.company.id,

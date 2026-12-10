@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { QuotationPrintWrapper } from "@/components/modules/quotations/quotation-print-wrapper";
 import { CompanyLetterhead } from "@/components/shared/company-letterhead";
 import { Alert } from "@/components/ui/alert";
+import { getNavigationAccess } from "@/lib/auth/permissions";
 import { requirePageSession } from "@/lib/auth/session";
 import {
   amountToIndonesianWords,
@@ -23,7 +24,7 @@ export default async function QuotationPrintPage({
   const { quotationId } = await params;
   const session = await requirePageSession();
 
-  if (session.user.role === "warehouse") {
+  if (!getNavigationAccess(session).quotations && session.user.role !== "finance") {
     return (
       <Alert variant="warning" className="flex items-start gap-3">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />

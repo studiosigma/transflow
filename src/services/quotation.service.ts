@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { assertPermission, assertRole } from "@/lib/auth/permissions";
+import { assertPermission, assertRoleOrPermission } from "@/lib/auth/permissions";
 import { roundMoney, toDecimal } from "@/lib/decimal/money";
 import {
   DocumentStateError,
@@ -231,7 +231,7 @@ export async function listQuotations(
   session: UserSessionContext,
   options: ListQuotationsOptions = {},
 ): Promise<QuotationRecord[]> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["quotation.manage"]);
 
   let query = supabase
     .from("quotations")
@@ -312,7 +312,7 @@ export async function getQuotationDetail(
   session: UserSessionContext,
   quotationId: string,
 ): Promise<QuotationDetailData> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["quotation.manage"]);
 
   const { data: row, error } = await supabase
     .from("quotations")

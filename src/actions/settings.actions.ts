@@ -335,6 +335,7 @@ export async function updateRolePermissionAction(
     const supabase = await createSupabaseServerClient();
     await updateCompanyRolePermission(supabase, session, payload);
     revalidatePath("/settings");
+    revalidatePath("/", "layout");
     return { ok: true, message: "Role permission updated." };
   } catch (err) {
     return toActionError(err);

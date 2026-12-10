@@ -704,7 +704,7 @@ export async function getBastDetail(
   bastId: string,
 ): Promise<BastDetailData> {
   assertRole(session, ["admin", "sales", "finance", "warehouse"]);
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   const { data: row, error } = await supabase
     .from("bast")

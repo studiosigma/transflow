@@ -154,10 +154,26 @@ export function hasPermission(
 }
 
 /**
- * Business Rule 1.4: Warehouse role must never see prices, discounts, tax, or margins.
+ * Business Rule 1.4: Warehouse role must never see prices, discounts, tax, or margins
+ * unless explicitly granted pricing/commercial/financial permissions in company RBAC.
  */
-export function canViewPricing(role: UserRole): boolean {
-  return role !== "warehouse";
+export function canViewPricing(
+  roleOrSession: UserRole | Pick<UserSessionContext, "user" | "permissions">,
+): boolean {
+  if (typeof roleOrSession === "string") {
+    return roleOrSession !== "warehouse";
+  }
+  if (!roleOrSession.user.isActive) return false;
+  if (roleOrSession.user.role !== "warehouse") return true;
+  return (
+    roleOrSession.permissions.has("product.manage_prices") ||
+    roleOrSession.permissions.has("quotation.manage") ||
+    roleOrSession.permissions.has("po.manage") ||
+    roleOrSession.permissions.has("invoice.manage") ||
+    roleOrSession.permissions.has("payment.view") ||
+    roleOrSession.permissions.has("payment.manage") ||
+    roleOrSession.permissions.has("report.view_financial")
+  );
 }
 
 export function assertRole(
@@ -187,6 +203,26 @@ export function assertPermission(
   }
 }
 
+export function assertRoleOrPermission(
+  session: UserSessionContext,
+  allowedRoles: readonly UserRole[],
+  requiredAnyPermissions: readonly PermissionKey[],
+): void {
+  if (!session.user.isActive) {
+    throw new PermissionDeniedError("User account is inactive.");
+  }
+  if (
+    allowedRoles.includes(session.user.role) ||
+    requiredAnyPermissions.some((key) => session.permissions.has(key))
+  ) {
+    return;
+  }
+  throw new PermissionDeniedError(
+    `Role '${session.user.role}' is not authorized to access this resource.`,
+    { requiredRoles: allowedRoles, actualRole: session.user.role },
+  );
+}
+
 export interface NavModuleAccess {
   dashboard: boolean;
   transactions: boolean;
@@ -205,79 +241,50 @@ export interface NavModuleAccess {
   settings: boolean;
 }
 
-export function getNavigationAccess(role: UserRole): NavModuleAccess {
-  switch (role) {
-    case "admin":
-      return {
-        dashboard: true,
-        transactions: true,
-        customers: true,
-        products: true,
-        quotations: true,
-        purchaseOrders: true,
-        salesOrders: true,
-        deliveries: true,
-        invoices: true,
-        payments: true,
-        documents: true,
-        ocrImport: true,
-        reports: true,
-        auditLogs: true,
-        settings: true,
-      };
-    case "sales":
-      return {
-        dashboard: true,
-        transactions: true,
-        customers: true,
-        products: true,
-        quotations: true,
-        purchaseOrders: true,
-        salesOrders: true,
-        deliveries: true,
-        invoices: true,
-        payments: true, // View Payment per Section 34
-        documents: true,
-        ocrImport: true,
-        reports: false,
-        auditLogs: false,
-        settings: false,
-      };
-    case "finance":
-      return {
-        dashboard: true,
-        transactions: true,
-        customers: true,
-        products: true,
-        quotations: false,
-        purchaseOrders: true,
-        salesOrders: false,
-        deliveries: true, // Read BAST/SJ for invoice verification
-        invoices: true,
-        payments: true,
-        documents: true,
-        ocrImport: true,
-        reports: true,
-        auditLogs: true,
-        settings: false,
-      };
-    case "warehouse":
-      return {
-        dashboard: true,
-        transactions: false, // Financial PO workspace hidden; uses SO & Deliveries
-        customers: false,
-        products: true, // Catalog items only (prices stripped in DTO/RLS)
-        quotations: false,
-        purchaseOrders: false,
-        salesOrders: true,
-        deliveries: true,
-        invoices: false,
-        payments: false,
-        documents: true,
-        ocrImport: false,
-        reports: false,
-        auditLogs: false,
-        settings: false,
-      };
-  }
+export function getNavigationAccess(
+  roleOrSession: UserRole | Pick<UserSessionContext, "user" | "permissions">,
+): NavModuleAccess {
+  const role =
+    typeof roleOrSession === "string"
+      ? roleOrSession
+      : roleOrSession.user.role;
+  const permissions =
+    typeof roleOrSession === "string"
+      ? new Set<PermissionKey>(DEFAULT_ROLE_PERMISSIONS[roleOrSession])
+      : roleOrSession.user.isActive
+        ? roleOrSession.permissions
+        : new Set<PermissionKey>();
+
+  const has = (key: PermissionKey) => permissions.has(key);
+
+  return {
+    dashboard: true,
+    transactions:
+      has("po.manage") || has("quotation.manage") || has("invoice.manage"),
+    customers: role === "finance" || has("customer.manage"),
+    products: true,
+    quotations: has("quotation.manage"),
+    purchaseOrders: role === "finance" || has("po.manage"),
+    salesOrders: has("so.manage") || has("so.view_and_process"),
+    deliveries:
+      role === "finance" ||
+      has("delivery.manage") ||
+      has("bast.manage") ||
+      has("delivery_receipt.manage"),
+    invoices:
+      has("invoice.manage") ||
+      has("tax_invoice.manage") ||
+      has("adjustment_note.manage"),
+    payments:
+      has("payment.view") || has("payment.manage") || has("receipt.manage"),
+    documents: true,
+    ocrImport:
+      role === "finance" || has("po.manage") || has("tax_invoice.manage"),
+    reports: has("report.view_financial"),
+    auditLogs:
+      role === "finance" ||
+      has("system.manage_users") ||
+      has("system.manage_settings"),
+    settings: has("system.manage_settings") || has("system.manage_users"),
+  };
 }

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Decimal from "decimal.js";
-import { assertPermission, assertRole } from "@/lib/auth/permissions";
+import { assertPermission, assertRoleOrPermission } from "@/lib/auth/permissions";
 import {
   calculateDocumentTotals,
   roundMoney,
@@ -564,7 +564,11 @@ export async function listAdjustmentNotes(
   session: UserSessionContext,
   options: { invoiceId?: string; purchaseOrderId?: string } = {},
 ): Promise<AdjustmentNoteRecord[]> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(
+    session,
+    ["admin", "sales", "finance"],
+    ["adjustment_note.manage", "invoice.manage"],
+  );
 
   let cnQuery = supabase
     .from("credit_notes")

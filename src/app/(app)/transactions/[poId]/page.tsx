@@ -18,7 +18,7 @@ export default async function TransactionWorkspaceDetailPage({
   const { poId } = await params;
   const session = await requirePageSession();
 
-  if (!canViewPricing(session.user.role)) {
+  if (!canViewPricing(session)) {
     return (
       <Alert variant="warning" className="flex items-start gap-3">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { assertPermission, assertRole } from "@/lib/auth/permissions";
+import { assertPermission, assertRoleOrPermission } from "@/lib/auth/permissions";
 import { amountToIndonesianWords, roundMoney } from "@/lib/decimal/money";
 import {
   DocumentStateError,
@@ -97,7 +97,11 @@ export async function listReceipts(
   session: UserSessionContext,
   options: ListReceiptsOptions = {},
 ): Promise<ReceiptRecord[]> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(
+    session,
+    ["admin", "sales", "finance"],
+    ["receipt.manage", "payment.view", "payment.manage"],
+  );
 
   let query = supabase
     .from("receipts")
@@ -190,7 +194,11 @@ export async function getReceiptDetail(
   session: UserSessionContext,
   receiptId: string,
 ): Promise<ReceiptDetailData> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(
+    session,
+    ["admin", "sales", "finance"],
+    ["receipt.manage", "payment.view", "payment.manage"],
+  );
 
   const { data: row, error } = await supabase
     .from("receipts")

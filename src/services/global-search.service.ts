@@ -29,7 +29,7 @@ export async function executeGlobalSearch(
   }
 
   const pattern = `%${escapeLike(query)}%`;
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
   const companyId = session.company.id;
 
   const [

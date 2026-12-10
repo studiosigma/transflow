@@ -33,7 +33,7 @@ export default async function SalesOrderDetailPage({
       canManageSo={hasPermission(session, "so.manage")}
       canProcessWarehouse={hasPermission(session, "so.view_and_process")}
       canCancelFinal={hasPermission(session, "document.cancel_final")}
-      showPricing={canViewPricing(session.user.role)}
+      showPricing={canViewPricing(session)}
     />
   );
 }

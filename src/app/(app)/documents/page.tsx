@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function DocumentsPage() {
   const session = await requirePageSession();
   const supabase = await createSupabaseServerClient();
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   const [documents, poRes, custRes, userRes] = await Promise.all([
     listDocumentCenterItems(supabase, session),

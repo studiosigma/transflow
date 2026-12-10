@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import Decimal from "decimal.js";
 import {
   assertPermission,
-  assertRole,
+  assertRoleOrPermission,
   hasPermission,
 } from "@/lib/auth/permissions";
 import {
@@ -909,7 +909,7 @@ export async function getPoInvoiceAvailability(
   session: UserSessionContext,
   purchaseOrderId: string,
 ) {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["invoice.manage"]);
   const ctx = await fetchPoInvoiceContextInternal(
     supabase,
     session.company.id,
@@ -939,7 +939,7 @@ export async function listInvoices(
   session: UserSessionContext,
   options: ListInvoicesOptions = {},
 ): Promise<InvoiceRecord[]> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["invoice.manage"]);
 
   let query = supabase
     .from("invoices")
@@ -1079,7 +1079,7 @@ export async function getInvoiceDetail(
   session: UserSessionContext,
   invoiceId: string,
 ): Promise<InvoiceDetailData> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["invoice.manage"]);
 
   const { data: row, error } = await supabase
     .from("invoices")

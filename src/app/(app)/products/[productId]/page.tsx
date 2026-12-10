@@ -20,7 +20,7 @@ export default async function ProductDetailPage({
   const { productId } = await params;
   const session = await requirePageSession();
   const supabase = await createSupabaseServerClient();
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
   const canManagePrices = hasPermission(session, "product.manage_prices");
 
   let detail;

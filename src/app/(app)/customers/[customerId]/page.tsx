@@ -2,7 +2,7 @@ import { ShieldAlert } from "lucide-react";
 import { notFound } from "next/navigation";
 import { CustomerDetailView } from "@/components/modules/customers/customer-detail-view";
 import { Alert } from "@/components/ui/alert";
-import { hasPermission } from "@/lib/auth/permissions";
+import { getNavigationAccess, hasPermission } from "@/lib/auth/permissions";
 import { requirePageSession } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/errors/domain-errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ export default async function CustomerDetailPage({
   const { customerId } = await params;
   const session = await requirePageSession();
 
-  if (session.user.role === "warehouse") {
+  if (!getNavigationAccess(session).customers) {
     return (
       <Alert variant="warning" className="flex items-start gap-3">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />

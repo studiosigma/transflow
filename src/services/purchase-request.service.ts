@@ -179,7 +179,7 @@ export async function listPurchaseRequests(
   options: ListPurchaseRequestsOptions = {},
 ): Promise<PurchaseRequestRecord[]> {
   assertRole(session, ["admin", "sales", "finance", "warehouse"]);
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   let query = supabase
     .from("purchase_requests")
@@ -252,7 +252,7 @@ export async function getPurchaseRequestDetail(
   prId: string,
 ): Promise<PurchaseRequestDetailData> {
   assertRole(session, ["admin", "sales", "finance", "warehouse"]);
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   const { data: row, error } = await supabase
     .from("purchase_requests")
@@ -316,7 +316,7 @@ export async function createPurchaseRequest(
   rawInput: unknown,
 ): Promise<PurchaseRequestRecord> {
   assertRole(session, ["admin", "sales", "warehouse"]);
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   const parsed = purchaseRequestCreateSchema.safeParse(rawInput);
   if (!parsed.success) {
@@ -513,7 +513,7 @@ export async function transitionPurchaseRequestStatus(
   rawInput: unknown,
 ): Promise<PurchaseRequestRecord> {
   assertRole(session, ["admin", "sales", "warehouse"]);
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   const parsed = purchaseRequestStatusTransitionSchema.safeParse(rawInput);
   if (!parsed.success) {

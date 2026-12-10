@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { assertPermission, assertRole, canViewPricing } from "@/lib/auth/permissions";
+import {
+  assertPermission,
+  assertRoleOrPermission,
+  canViewPricing,
+} from "@/lib/auth/permissions";
 import { roundMoney, toDecimal } from "@/lib/decimal/money";
 import {
   DocumentStateError,
@@ -31,8 +35,12 @@ import type {
 } from "@/types/domain";
 
 function assertOcrAccess(session: UserSessionContext) {
-  assertRole(session, ["admin", "sales", "finance"]);
-  if (!canViewPricing(session.user.role)) {
+  assertRoleOrPermission(
+    session,
+    ["admin", "sales", "finance"],
+    ["po.manage", "tax_invoice.manage"],
+  );
+  if (!canViewPricing(session)) {
     throw new PermissionDeniedError(
       "Warehouse role cannot access AI / OCR document import.",
     );

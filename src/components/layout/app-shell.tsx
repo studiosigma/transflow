@@ -168,7 +168,7 @@ function SidebarNav({
   pathname: string;
   onNavigate?: () => void;
 }) {
-  const access = getNavigationAccess(session.user.role);
+  const access = getNavigationAccess(session);
 
   return (
     <div className="flex h-full flex-col justify-between bg-white">

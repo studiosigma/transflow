@@ -31,10 +31,9 @@ export default async function DashboardPage() {
   const kpis = await getDashboardKpis(supabase, session);
 
   const canManageSettings = hasPermission(session, "system.manage_settings");
-  const canViewReports =
-    session.user.role === "admin" || session.user.role === "finance";
-  const pricingVisible = canViewPricing(session.user.role);
-  const navAccess = getNavigationAccess(session.user.role);
+  const canViewReports = hasPermission(session, "report.view_financial");
+  const pricingVisible = canViewPricing(session);
+  const navAccess = getNavigationAccess(session);
 
   const shortcuts = [
     {

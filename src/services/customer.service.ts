@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Decimal from "decimal.js";
-import { assertPermission, assertRole } from "@/lib/auth/permissions";
+import { assertPermission, assertRoleOrPermission } from "@/lib/auth/permissions";
 import { roundMoney, toDecimal } from "@/lib/decimal/money";
 import {
   DomainError,
@@ -249,7 +249,7 @@ export async function listCustomers(
   session: UserSessionContext,
   options: ListCustomersOptions = {},
 ): Promise<CustomerListItem[]> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["customer.manage"]);
 
   let query = supabase
     .from("customers")
@@ -368,7 +368,7 @@ export async function listAllActiveCustomerContacts(
   supabase: SupabaseClient,
   session: UserSessionContext,
 ): Promise<CustomerContact[]> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["customer.manage"]);
   const { data, error } = await supabase
     .from("customer_contacts")
     .select("*")
@@ -396,7 +396,7 @@ export async function getCustomerDetail(
   session: UserSessionContext,
   customerId: string,
 ): Promise<CustomerDetailData> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["customer.manage"]);
 
   const rawCustomer = await assertCustomerExists(
     supabase,

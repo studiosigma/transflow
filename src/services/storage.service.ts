@@ -235,7 +235,7 @@ export async function createDocumentSignedDownloadUrl(
   }
 
   if (
-    !canViewPricing(session.user.role) &&
+    !canViewPricing(session) &&
     FINANCIAL_DOCUMENT_CATEGORIES.has(doc.document_type)
   ) {
     throw new PermissionDeniedError(

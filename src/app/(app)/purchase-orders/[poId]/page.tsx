@@ -2,7 +2,7 @@ import { ShieldAlert } from "lucide-react";
 import { notFound } from "next/navigation";
 import { PoDetailView } from "@/components/modules/purchase-orders/po-detail-view";
 import { Alert } from "@/components/ui/alert";
-import { hasPermission } from "@/lib/auth/permissions";
+import { getNavigationAccess, hasPermission } from "@/lib/auth/permissions";
 import { requirePageSession } from "@/lib/auth/session";
 import { NotFoundError } from "@/lib/errors/domain-errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -24,7 +24,7 @@ export default async function PurchaseOrderDetailPage({
   const { poId } = await params;
   const session = await requirePageSession();
 
-  if (session.user.role === "warehouse") {
+  if (!getNavigationAccess(session).purchaseOrders) {
     return (
       <Alert variant="warning" className="flex items-start gap-3">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />

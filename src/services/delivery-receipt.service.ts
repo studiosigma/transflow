@@ -137,7 +137,7 @@ export async function listDeliveryReceipts(
   options: ListDeliveryReceiptsOptions = {},
 ): Promise<DeliveryReceiptRecord[]> {
   assertRole(session, ["admin", "sales", "finance", "warehouse"]);
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   let query = supabase
     .from("delivery_receipts")
@@ -298,7 +298,7 @@ export async function createDeliveryReceipt(
     );
   }
   const input = parsed.data;
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   const { data: po, error: poErr } = await supabase
     .from("purchase_orders")
@@ -538,7 +538,7 @@ export async function transitionDeliveryReceiptStatus(
     );
   }
   const input = parsed.data;
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   const { data: existing, error: findErr } = await supabase
     .from("delivery_receipts")

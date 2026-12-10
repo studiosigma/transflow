@@ -1,5 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { assertPermission, assertRole } from "@/lib/auth/permissions";
+import {
+  assertPermission,
+  assertRole,
+  assertRoleOrPermission,
+} from "@/lib/auth/permissions";
 import { roundMoney, toDecimal } from "@/lib/decimal/money";
 import {
   DocumentStateError,
@@ -219,7 +223,7 @@ export async function listPurchaseOrders(
   session: UserSessionContext,
   options: ListPurchaseOrdersOptions = {},
 ): Promise<PurchaseOrderRecord[]> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["po.manage"]);
 
   let query = supabase
     .from("purchase_orders")
@@ -316,7 +320,7 @@ export async function getPurchaseOrderDetail(
   session: UserSessionContext,
   poId: string,
 ): Promise<PurchaseOrderDetailData> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(session, ["admin", "sales", "finance"], ["po.manage"]);
 
   const { data: row, error } = await supabase
     .from("purchase_orders")

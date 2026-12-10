@@ -588,7 +588,7 @@ export async function getDeliveryOrderDetail(
   deliveryOrderId: string,
 ): Promise<DeliveryOrderDetailData> {
   assertRole(session, ["admin", "sales", "finance", "warehouse"]);
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   const { data: row, error } = await supabase
     .from("delivery_orders")

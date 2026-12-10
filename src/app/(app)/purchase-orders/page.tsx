@@ -1,7 +1,7 @@
 import { ShieldAlert } from "lucide-react";
 import { PurchaseOrdersList } from "@/components/modules/purchase-orders/purchase-orders-list";
 import { Alert } from "@/components/ui/alert";
-import { hasPermission } from "@/lib/auth/permissions";
+import { getNavigationAccess, hasPermission } from "@/lib/auth/permissions";
 import { requirePageSession } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 export default async function PurchaseOrdersPage() {
   const session = await requirePageSession();
 
-  if (session.user.role === "warehouse") {
+  if (!getNavigationAccess(session).purchaseOrders) {
     return (
       <Alert variant="warning" className="flex items-start gap-3">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />

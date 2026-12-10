@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function ProductsPage() {
   const session = await requirePageSession();
   const supabase = await createSupabaseServerClient();
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
   const canManagePrices = hasPermission(session, "product.manage_prices");
 
   const [products, categories, taxRates, settings] = await Promise.all([

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { assertPermission, assertRole } from "@/lib/auth/permissions";
+import { assertPermission, assertRoleOrPermission } from "@/lib/auth/permissions";
 import { roundMoney, toDecimal } from "@/lib/decimal/money";
 import {
   DocumentStateError,
@@ -169,7 +169,11 @@ export async function listTaxInvoices(
   session: UserSessionContext,
   options: ListTaxInvoicesOptions = {},
 ): Promise<TaxInvoiceRecord[]> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(
+    session,
+    ["admin", "sales", "finance"],
+    ["tax_invoice.manage", "invoice.manage"],
+  );
 
   let query = supabase
     .from("tax_invoices")

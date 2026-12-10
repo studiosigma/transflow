@@ -47,7 +47,7 @@ export async function listDocumentCenterItems(
   filters: ListDocumentCenterFilters = {},
 ): Promise<DocumentCenterItem[]> {
   assertRole(session, ["admin", "sales", "finance", "warehouse"]);
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   if (
     !showPricing &&
@@ -265,7 +265,7 @@ export async function uploadStandaloneDocument(
 ) {
   assertRole(session, ["admin", "sales", "finance", "warehouse"]);
   if (
-    !canViewPricing(session.user.role) &&
+    !canViewPricing(session) &&
     WAREHOUSE_HIDDEN_CATEGORIES.has(input.documentType)
   ) {
     throw new PermissionDeniedError(
@@ -320,7 +320,7 @@ export async function archiveDocumentFromCenter(
     throw new NotFoundError("Document not found.");
   }
   if (
-    !canViewPricing(session.user.role) &&
+    !canViewPricing(session) &&
     WAREHOUSE_HIDDEN_CATEGORIES.has(doc.document_type)
   ) {
     throw new PermissionDeniedError(

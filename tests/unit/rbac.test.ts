@@ -139,4 +139,37 @@ describe("RBAC Permission Matrix & Warehouse Isolation", () => {
       PermissionDeniedError,
     );
   });
+
+  it("reflects company RBAC overrides in navigation access and pricing visibility", () => {
+    const warehouseWithGrants = makeSession("warehouse", {
+      overrides: [
+        {
+          companyId: "company-1",
+          role: "warehouse",
+          permissionKey: "quotation.manage",
+          isAllowed: true,
+        },
+        {
+          companyId: "company-1",
+          role: "warehouse",
+          permissionKey: "invoice.manage",
+          isAllowed: true,
+        },
+        {
+          companyId: "company-1",
+          role: "warehouse",
+          permissionKey: "report.view_financial",
+          isAllowed: true,
+        },
+      ],
+    });
+
+    expect(canViewPricing(warehouseWithGrants)).toBe(true);
+    const nav = getNavigationAccess(warehouseWithGrants);
+    expect(nav.quotations).toBe(true);
+    expect(nav.invoices).toBe(true);
+    expect(nav.reports).toBe(true);
+    expect(nav.transactions).toBe(true);
+    expect(nav.customers).toBe(false);
+  });
 });

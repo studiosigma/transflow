@@ -32,7 +32,7 @@ export default async function BastDetailPage({
       detail={detail}
       canManage={hasPermission(session, "bast.manage")}
       canCancelFinal={hasPermission(session, "document.cancel_final")}
-      showPricing={canViewPricing(session.user.role)}
+      showPricing={canViewPricing(session)}
     />
   );
 }

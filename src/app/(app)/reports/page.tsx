@@ -1,6 +1,7 @@
 import { ShieldAlert } from "lucide-react";
 import { ReportsWorkspace } from "@/components/modules/reports/reports-workspace";
 import { Alert } from "@/components/ui/alert";
+import { getNavigationAccess } from "@/lib/auth/permissions";
 import { requirePageSession } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getFinancialReportsData } from "@/services/reports.service";
@@ -13,7 +14,7 @@ export default async function ReportsPage({
   searchParams: Promise<{ dateFrom?: string; dateTo?: string }>;
 }) {
   const session = await requirePageSession();
-  if (session.user.role !== "admin" && session.user.role !== "finance") {
+  if (!getNavigationAccess(session).reports) {
     return (
       <Alert variant="warning" className="flex items-start gap-3">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />

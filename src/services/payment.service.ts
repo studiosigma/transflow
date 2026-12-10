@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Decimal from "decimal.js";
-import { assertPermission, assertRole } from "@/lib/auth/permissions";
+import { assertPermission, assertRoleOrPermission } from "@/lib/auth/permissions";
 import {
   calculateInvoiceFinancials,
   formatCurrency,
@@ -260,7 +260,11 @@ export async function listPayments(
   session: UserSessionContext,
   options: ListPaymentsOptions = {},
 ): Promise<PaymentRecord[]> {
-  assertRole(session, ["admin", "sales", "finance"]);
+  assertRoleOrPermission(
+    session,
+    ["admin", "sales", "finance"],
+    ["payment.view", "payment.manage", "receipt.manage"],
+  );
 
   let query = supabase
     .from("payments")

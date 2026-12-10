@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Decimal from "decimal.js";
-import { assertRole, canViewPricing } from "@/lib/auth/permissions";
+import {
+  assertRole,
+  assertRoleOrPermission,
+  canViewPricing,
+} from "@/lib/auth/permissions";
 import { roundMoney, toDecimal } from "@/lib/decimal/money";
 import { PermissionDeniedError } from "@/lib/errors/domain-errors";
 import type {
@@ -29,7 +33,7 @@ export async function getDashboardKpis(
 ): Promise<DashboardKpis> {
   assertRole(session, ["admin", "sales", "finance", "warehouse"]);
   const companyId = session.company.id;
-  const pricingVisible = canViewPricing(session.user.role);
+  const pricingVisible = canViewPricing(session);
 
   const [soRes, prRes, sjRes, bastRes, sjItemsRes] = await Promise.all([
     supabase
@@ -227,8 +231,12 @@ export async function getFinancialReportsData(
   session: UserSessionContext,
   options: { asOfDate?: string; dateFrom?: string; dateTo?: string } = {},
 ): Promise<ReportsWorkspaceData> {
-  assertRole(session, ["admin", "finance"]);
-  if (!canViewPricing(session.user.role)) {
+  assertRoleOrPermission(
+    session,
+    ["admin", "finance"],
+    ["report.view_financial"],
+  );
+  if (!canViewPricing(session)) {
     throw new PermissionDeniedError("Reports require Admin or Finance role.");
   }
 

@@ -31,7 +31,7 @@ export default async function PurchaseRequestDetailPage({
     <PrDetailView
       detail={detail}
       userRole={session.user.role}
-      showPricing={canViewPricing(session.user.role)}
+      showPricing={canViewPricing(session)}
     />
   );
 }

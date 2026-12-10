@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function SalesOrdersPage() {
   const session = await requirePageSession();
   const supabase = await createSupabaseServerClient();
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
   const canManageSo = hasPermission(session, "so.manage");
   const canCreatePr =
     session.user.role === "admin" ||

@@ -253,7 +253,7 @@ export async function listSalesOrders(
   options: ListSalesOrdersOptions = {},
 ): Promise<SalesOrderRecord[]> {
   assertRole(session, ["admin", "sales", "finance", "warehouse"]);
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   let query = supabase
     .from("sales_orders")
@@ -347,7 +347,7 @@ export async function getSalesOrderDetail(
   soId: string,
 ): Promise<SalesOrderDetailData> {
   assertRole(session, ["admin", "sales", "finance", "warehouse"]);
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   const { data: row, error } = await supabase
     .from("sales_orders")
@@ -768,7 +768,7 @@ export async function createSalesOrderFromPo(
 
   return mapSoRow(
     createdHeader,
-    canViewPricing(session.user.role),
+    canViewPricing(session),
     new Map([[po.id, { po_number: po.po_number, external_po_number: po.external_po_number }]]),
     new Map(),
     new Map(),
@@ -791,7 +791,7 @@ export async function transitionSalesOrderStatus(
     );
   }
   const input = parsed.data;
-  const showPricing = canViewPricing(session.user.role);
+  const showPricing = canViewPricing(session);
 
   const { data: existing, error: findErr } = await supabase
     .from("sales_orders")
