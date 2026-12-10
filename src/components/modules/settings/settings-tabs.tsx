@@ -6,6 +6,7 @@ import {
   type ActionResult,
   createCompanyUserAction,
   createTaxRateAction,
+  deleteCompanyUserAction,
   removeCompanyLogoAction,
   removeCompanySignatureAction,
   removeCompanyUserSignatureAction,
@@ -937,22 +938,43 @@ export function SettingsTabs({
                           </Badge>
                         </td>
                         <td className="py-2.5 text-right">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={isPending || u.id === currentUserId}
-                            onClick={() =>
-                              runAction(() =>
-                                toggleCompanyUserActiveAction({
-                                  userId: u.id,
-                                  isActive: !u.isActive,
-                                }),
-                              )
-                            }
-                          >
-                            {u.isActive ? "Deactivate" : "Reactivate"}
-                          </Button>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={isPending || u.id === currentUserId}
+                              onClick={() =>
+                                runAction(() =>
+                                  toggleCompanyUserActiveAction({
+                                    userId: u.id,
+                                    isActive: !u.isActive,
+                                  }),
+                                )
+                              }
+                            >
+                              {u.isActive ? "Deactivate" : "Reactivate"}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={isPending || u.id === currentUserId}
+                              onClick={() => {
+                                if (
+                                  !window.confirm(
+                                    `Hapus permanen user "${u.fullName}" (${u.email})? User yang sudah memiliki riwayat transaksi tidak bisa dihapus permanen.`,
+                                  )
+                                ) {
+                                  return;
+                                }
+                                runAction(() => deleteCompanyUserAction(u.id));
+                              }}
+                              title="Hapus user"
+                            >
+                              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                       );

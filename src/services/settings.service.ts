@@ -1358,6 +1358,69 @@ export async function toggleCompanyUserActive(
   return updated;
 }
 
+export async function deleteCompanyUser(
+  supabase: SupabaseClient,
+  adminClient: SupabaseClient,
+  session: UserSessionContext,
+  userId: string,
+): Promise<void> {
+  assertPermission(session, "system.manage_users");
+  if (!userId) {
+    throw new ValidationError("User ID is required.");
+  }
+  if (userId === session.user.id) {
+    throw new ValidationError("Tidak dapat menghapus akun Anda sendiri.");
+  }
+
+  const allUsers = await listCompanyUsers(supabase, session);
+  const target = allUsers.find((u) => u.id === userId);
+  if (!target) {
+    throw new NotFoundError("Target user not found in this company.");
+  }
+
+  assertCompanyRetainsActiveAdmin(allUsers, target.id, target.role, false);
+
+  const { error: deleteErr } = await adminClient
+    .from("users")
+    .delete()
+    .eq("id", target.id)
+    .eq("company_id", session.company.id);
+
+  if (deleteErr) {
+    if (deleteErr.code === "23503") {
+      throw new ValidationError(
+        "User tidak dapat dihapus permanen karena sudah memiliki riwayat transaksi atau audit log. Gunakan Deactivate untuk menonaktifkan akun ini.",
+      );
+    }
+    throw new DomainError(
+      `Failed to delete user: ${deleteErr.message}`,
+      "USER_DELETE_FAILED",
+      500,
+    );
+  }
+
+  const { error: authErr } = await adminClient.auth.admin.deleteUser(target.id);
+  if (authErr && !authErr.message.toLowerCase().includes("not found")) {
+    throw new DomainError(
+      `User removed from company, but failed to delete Auth account: ${authErr.message}`,
+      "AUTH_USER_DELETE_FAILED",
+      500,
+    );
+  }
+
+  await recordAuditLog(supabase, session, {
+    entityType: "user",
+    entityId: target.id,
+    entityNumber: target.email,
+    action: "user.deleted",
+    oldValues: {
+      fullName: target.fullName,
+      email: target.email,
+      role: target.role,
+    },
+  });
+}
+
 export interface RolePermissionMatrixRow {
   role: UserRole;
   permissions: Record<PermissionKey, boolean>;

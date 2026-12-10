@@ -9,6 +9,7 @@ import { upsertDocumentSequence } from "@/services/numbering.service";
 import {
   createCompanyUser,
   createTaxRate,
+  deleteCompanyUser,
   removeCompanyLogo,
   removeCompanySignature,
   removeCompanyUserSignature,
@@ -306,6 +307,21 @@ export async function toggleCompanyUserActiveAction(
     await toggleCompanyUserActive(supabase, session, payload);
     revalidatePath("/settings");
     return { ok: true, message: "User status updated." };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function deleteCompanyUserAction(
+  userId: string,
+): Promise<ActionResult> {
+  try {
+    const session = await requireAuth();
+    const supabase = await createSupabaseServerClient();
+    const adminClient = createSupabaseAdminClient();
+    await deleteCompanyUser(supabase, adminClient, session, userId);
+    revalidatePath("/settings");
+    return { ok: true, message: "User deleted." };
   } catch (err) {
     return toActionError(err);
   }
