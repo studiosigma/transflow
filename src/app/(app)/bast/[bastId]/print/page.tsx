@@ -42,7 +42,7 @@ export default async function BastPrintPage({
           <ArrowLeft className="h-4 w-4" />
           Back to BAST
         </Link>
-        <PrintButton />
+        <PrintButton documentTitle={bast.bastNumber} />
       </div>
 
       {/* Price-free corporate Indonesian BAST handover certificate */}

@@ -71,7 +71,7 @@ export default async function InvoicePrintPage({
           <ArrowLeft className="h-4 w-4" />
           Back to Invoice
         </Link>
-        <PrintButton />
+        <PrintButton documentTitle={invoice.invoiceNumber} />
       </div>
 
       <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-8 text-slate-900 shadow-xs print:max-w-none print:rounded-none print:border-0 print:p-4 print:shadow-none">

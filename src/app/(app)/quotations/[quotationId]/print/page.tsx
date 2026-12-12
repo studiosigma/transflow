@@ -84,6 +84,7 @@ export default async function QuotationPrintPage({
   return (
     <QuotationPrintWrapper
       backHref={`/quotations/${quotation.id}`}
+      documentTitle={quotation.quotationNumber}
       defaultShowSignature
     >
       <article className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-8 text-slate-900 shadow-xs print:max-w-none print:rounded-none print:border-0 print:p-4 print:shadow-none">

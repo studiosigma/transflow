@@ -42,7 +42,7 @@ export default async function DeliveryPrintPage({
           <ArrowLeft className="h-4 w-4" />
           Back to Surat Jalan
         </Link>
-        <PrintButton />
+        <PrintButton documentTitle={sj.sjNumber} />
       </div>
 
       {/* Price-free corporate Surat Jalan layout compliant with Business Rule 1.4 */}

@@ -7,6 +7,7 @@ import { PrintButton } from "@/components/shared/print-button";
 
 interface QuotationPrintWrapperProps {
   backHref: string;
+  documentTitle?: string;
   defaultShowSignature?: boolean;
   children: ReactNode;
 }
@@ -16,6 +17,7 @@ interface QuotationPrintWrapperProps {
  */
 export function QuotationPrintWrapper({
   backHref,
+  documentTitle,
   defaultShowSignature = true,
   children,
 }: QuotationPrintWrapperProps) {
@@ -45,7 +47,7 @@ export function QuotationPrintWrapper({
             />
             Tampilkan TTD Elektronik (QR)
           </label>
-          <PrintButton />
+          <PrintButton documentTitle={documentTitle} />
         </div>
       </div>
 

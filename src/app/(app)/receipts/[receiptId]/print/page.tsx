@@ -63,7 +63,7 @@ export default async function ReceiptPrintPage({
           <ArrowLeft className="h-4 w-4" />
           Back to Kwitansi
         </Link>
-        <PrintButton />
+        <PrintButton documentTitle={receipt.receiptNumber} />
       </div>
 
       <article className="mx-auto max-w-3xl rounded-xl border-2 border-slate-300 bg-white p-8 text-slate-900 shadow-xs print:max-w-none print:rounded-none print:border print:p-6 print:shadow-none">
