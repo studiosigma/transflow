@@ -2,11 +2,15 @@
 
 import {
   Archive,
+  Check,
   FolderTree,
   Package,
+  Pencil,
   Plus,
   Search,
   Tag,
+  Trash2,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +18,8 @@ import { useMemo, useState, useTransition } from "react";
 import {
   createProductAction,
   createProductCategoryAction,
+  deleteProductCategoryAction,
+  updateProductCategoryAction,
 } from "@/actions/product.actions";
 import { MoneyDisplay } from "@/components/shared/money-display";
 import { Alert } from "@/components/ui/alert";
@@ -67,6 +73,12 @@ export function ProductsCatalog({
   const todayIso = new Date().toISOString().slice(0, 10);
 
   const [catForm, setCatForm] = useState({
+    code: "",
+    name: "",
+    description: "",
+  });
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editingCatForm, setEditingCatForm] = useState({
     code: "",
     name: "",
     description: "",
@@ -167,7 +179,7 @@ export function ProductsCatalog({
               }}
             >
               <FolderTree className="h-4 w-4" />
-              {panel === "category" ? "Close Category" : "New Category"}
+              {panel === "category" ? "Close Categories" : "Categories"}
             </Button>
             <Button
               type="button"
@@ -192,12 +204,13 @@ export function ProductsCatalog({
       {panel === "category" && canManagePrices ? (
         <Card>
           <CardHeader>
-            <CardTitle>Create Product Category</CardTitle>
+            <CardTitle>Manage Product Categories</CardTitle>
             <CardDescription>
-              Organize goods and services into standardized corporate categories.
+              Create, rename, or remove product categories. Categories still used
+              by products cannot be deleted.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <form
               onSubmit={handleCreateCategory}
               className="grid gap-3 sm:grid-cols-4"
@@ -229,9 +242,163 @@ export function ProductsCatalog({
                 }
               />
               <Button type="submit" disabled={isPending}>
-                {isPending ? "Saving..." : "Save Category"}
+                {isPending ? "Saving..." : "Add Category"}
               </Button>
             </form>
+
+            {categories.length > 0 ? (
+              <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                {categories.map((cat) => (
+                  <div
+                    key={cat.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+                  >
+                    {editingCatId === cat.id ? (
+                      <div className="flex flex-1 flex-wrap items-center gap-2">
+                        <Input
+                          value={editingCatForm.code}
+                          onChange={(e) =>
+                            setEditingCatForm({
+                              ...editingCatForm,
+                              code: e.target.value.toUpperCase(),
+                            })
+                          }
+                          placeholder="Code"
+                          className="h-8 w-28 font-mono text-xs"
+                          disabled={isPending}
+                        />
+                        <Input
+                          value={editingCatForm.name}
+                          onChange={(e) =>
+                            setEditingCatForm({
+                              ...editingCatForm,
+                              name: e.target.value,
+                            })
+                          }
+                          placeholder="Category Name"
+                          className="h-8 w-44 text-xs"
+                          disabled={isPending}
+                        />
+                        <Input
+                          value={editingCatForm.description}
+                          onChange={(e) =>
+                            setEditingCatForm({
+                              ...editingCatForm,
+                              description: e.target.value,
+                            })
+                          }
+                          placeholder="Description (optional)"
+                          className="h-8 w-48 text-xs"
+                          disabled={isPending}
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            isPending ||
+                            !editingCatForm.code.trim() ||
+                            !editingCatForm.name.trim()
+                          }
+                          onClick={() => {
+                            startTransition(async () => {
+                              const res = await updateProductCategoryAction({
+                                id: cat.id,
+                                code: editingCatForm.code.trim(),
+                                name: editingCatForm.name.trim(),
+                                description:
+                                  editingCatForm.description.trim() || null,
+                                isActive: cat.isActive,
+                              });
+                              setFeedback(res);
+                              if (res.ok) {
+                                setEditingCatId(null);
+                                router.refresh();
+                              }
+                            });
+                          }}
+                          title="Simpan"
+                        >
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={isPending}
+                          onClick={() => setEditingCatId(null)}
+                          title="Batal"
+                        >
+                          <X className="h-3.5 w-3.5 text-slate-500" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="secondary" className="font-mono">
+                            {cat.code}
+                          </Badge>
+                          <span className="font-medium text-slate-900">
+                            {cat.name}
+                          </span>
+                          {cat.description ? (
+                            <span className="text-xs text-slate-500">
+                              · {cat.description}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={isPending}
+                            onClick={() => {
+                              setEditingCatId(cat.id);
+                              setEditingCatForm({
+                                code: cat.code,
+                                name: cat.name,
+                                description: cat.description ?? "",
+                              });
+                            }}
+                            title="Edit kategori"
+                          >
+                            <Pencil className="h-3.5 w-3.5 text-slate-600" />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={isPending}
+                            onClick={() => {
+                              if (
+                                !window.confirm(
+                                  `Hapus kategori "${cat.name}" (${cat.code})?`,
+                                )
+                              ) {
+                                return;
+                              }
+                              startTransition(async () => {
+                                const res = await deleteProductCategoryAction(
+                                  cat.id,
+                                );
+                                setFeedback(res);
+                                if (res.ok) {
+                                  router.refresh();
+                                }
+                              });
+                            }}
+                            title="Hapus kategori"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       ) : null}

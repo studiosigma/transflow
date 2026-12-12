@@ -8,6 +8,7 @@ import type { ProductCatalogItem } from "@/types/domain";
 import {
   createProduct,
   createProductCategory,
+  deleteProductCategory,
   setProductArchiveStatus,
   updateProduct,
   updateProductCategory,
@@ -37,6 +38,20 @@ export async function updateProductCategoryAction(
     const updated = await updateProductCategory(supabase, session, payload);
     revalidatePath("/products");
     return { ok: true, message: `Category '${updated.name}' updated.` };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function deleteProductCategoryAction(
+  categoryId: string,
+): Promise<ActionResult> {
+  try {
+    const session = await requireAuth();
+    const supabase = await createSupabaseServerClient();
+    await deleteProductCategory(supabase, session, categoryId);
+    revalidatePath("/products");
+    return { ok: true, message: "Category deleted." };
   } catch (err) {
     return toActionError(err);
   }

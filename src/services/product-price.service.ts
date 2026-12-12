@@ -436,6 +436,59 @@ export async function updateProductCategory(
   return updated;
 }
 
+export async function deleteProductCategory(
+  supabase: SupabaseClient,
+  session: UserSessionContext,
+  categoryId: string,
+): Promise<void> {
+  assertPermission(session, "product.manage_prices");
+
+  const { data: existing } = await supabase
+    .from("product_categories")
+    .select("*")
+    .eq("id", categoryId)
+    .eq("company_id", session.company.id)
+    .maybeSingle<RawCategoryRow>();
+
+  if (!existing) {
+    throw new NotFoundError("Product category not found.");
+  }
+
+  const { count } = await supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("company_id", session.company.id)
+    .eq("category_id", existing.id);
+
+  if ((count ?? 0) > 0) {
+    throw new ValidationError(
+      `Kategori '${existing.name}' masih digunakan oleh ${count} produk. Ubah kategori produk tersebut terlebih dahulu sebelum menghapus.`,
+    );
+  }
+
+  const { error } = await supabase
+    .from("product_categories")
+    .delete()
+    .eq("id", existing.id)
+    .eq("company_id", session.company.id);
+
+  if (error) {
+    throw new DomainError(
+      `Failed to delete category: ${error.message}`,
+      "CATEGORY_DELETE_FAILED",
+      500,
+    );
+  }
+
+  await recordAuditLog(supabase, session, {
+    entityType: "product_category",
+    entityId: existing.id,
+    entityNumber: existing.code,
+    action: "product_category.deleted",
+    oldValues: { code: existing.code, name: existing.name },
+  });
+}
+
 export interface ListProductsOptions {
   search?: string;
   categoryId?: string;
